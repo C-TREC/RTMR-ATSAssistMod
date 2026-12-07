@@ -1,0 +1,8 @@
+{
+  "replace": false,
+  "values": [
+    "atsassistmod:groundunit",
+    "atsassistmod:ifttt",
+    "atsassistmod:stationannouncebase"
+  ]
+}

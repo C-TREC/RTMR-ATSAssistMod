@@ -1,0 +1,30 @@
+// Loader independent part: Minecraft (Mojang names) + Architectury API + the RTM port's common jar; anything only a
+// loader can do goes through jp.kaiz.atsassistmod.platform (@ExpectPlatform, implemented in fabric/ and forge/).
+architectury {
+	common(rootProject.enabled_platforms.split(','))
+}
+
+base {
+	archivesName = "${rootProject.archives_base_name}-common"
+}
+
+loom {
+	mixin {
+		defaultRefmapName = 'atsassistmod-common-refmap.json'
+	}
+}
+
+dependencies {
+	// fabric-loader only for @Environment (Architectury turns it into the loader's own annotation) and Mixin
+	modImplementation "net.fabricmc:fabric-loader:${rootProject.fabric_loader_version}"
+	modApi "dev.architectury:architectury:${rootProject.architectury_version}"
+
+	// the RTM port (mod id "rtm"), compile only
+	modCompileOnly files(rootProject.rtmJarFile('rtmCommonJar', 'rtm_common_jar'))
+
+	// IFTTT container (de)serialization, as the original (jackson-dataformat-xml 2.15.2 pulled databind 2.15.2);
+	// jar-in-jar in each loader jar
+	api "com.fasterxml.jackson.core:jackson-databind:${rootProject.jackson_version}"
+	api "com.fasterxml.jackson.core:jackson-core:${rootProject.jackson_version}"
+	api "com.fasterxml.jackson.core:jackson-annotations:${rootProject.jackson_version}"
+}

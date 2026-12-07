@@ -1,0 +1,87 @@
+# RTMR-ATSAssistMod
+
+[繁體中文](#繁體中文) ｜ [日本語](#日本語) ｜ [English](#english)
+
+## 繁體中文
+
+本專案以 Kai-Z-JP 的 [ATSAssistMod](https://github.com/Kai-Z-JP/ATSAssistMod) 為基礎，依原作採用的 GPL-3.0 授權修改原始碼，把 ATSAssistMod 1.8.0-rc.2 移植到 Minecraft 1.20.1，作為 [RealTrainMod:Reborn](https://github.com/C-TREC/RealTrainMod-Reborn)（RTMR）的附加模組使用。移植版的問題請回報到本專案的 [Issues](https://github.com/C-TREC/RTMR-ATSAssistMod/issues)。
+
+ATSAssistMod 可以在 RTM 的路線上設置地上子，構成 ATC、TASC、ATO 與列車保護裝置，也提供 IFTTT 方塊、車載保護裝置切換器，以及給追加包腳本使用的 API（`jp.kaiz.atsassistmod.api`）。遊戲中的行為與原作 1.7.10 版相同，NBT、封包與翻譯鍵也沿用原作。
+
+### 需求
+
+Minecraft 1.20.1，並安裝 RealTrainMod:Reborn 0.3.5-beta 以上與 Architectury API 9.2.14 以上。Fabric 版需要 Fabric Loader 0.15.11 以上與 Fabric API 0.92.3+1.20.1；Forge 版需要 Forge 47。伺服器與用戶端都要安裝。
+
+### 下載與安裝
+
+請從 [Releases](https://github.com/C-TREC/RTMR-ATSAssistMod/releases) 下載與載入器相符的 jar（`ATSAssistMod-fabric-1201-*.jar` 或 `ATSAssistMod-forge-1201-*.jar`），放入 `mods` 資料夾。
+
+用 RealTrainMod:Reborn 開啟 1.7.10 或 1.12.2 的舊世界時，RTMR 的轉換器會先把 ATSAssistMod 的方塊暫存為佔位方塊，安裝本模組後會在區塊載入時自動還原，設定也一併保留。箱子、物品展示框、掉落物、終界箱與玩家物品欄裡的佔位物品同樣會還原。轉換前請務必備份世界。
+
+### 與原作的差異
+
+除了配合 Minecraft 1.20.1 與 RTMR 所必需的修改，遊戲行為沒有變更。主要差異如下：登錄名稱改為小寫（`atsassistmod:groundunit` 等）；封包改在伺服器主執行緒處理；比較器讀不到方塊實體時回傳 0，而不是讓遊戲崩潰；IFTTT 的 SetBlock 遇到沒有對應方塊的舊數字 ID 時不放置方塊。原作中任何玩家都能透過封包設置地上子、IFTTT 的 JavaScript 在伺服器執行等行為維持不變，請只在信任的伺服器上使用。
+
+### 建置
+
+需要 JDK 17。先取得 [RealTrainMod:Reborn](https://github.com/C-TREC/RealTrainMod-Reborn) 的 `v0.3.5-beta-hotfix1` 標籤並以 `./gradlew build` 建置，放在本專案旁邊的 `RealTrainMod-Reborn` 資料夾；放在其他位置時，請在 `local.properties` 寫入 `rtm_dir=<路徑>`。接著執行 `./gradlew build`，jar 會輸出到 `fabric/build/libs` 與 `forge/build/libs`。
+
+### 授權
+
+GPL-3.0，詳見 [LICENSE](LICENSE)。原作 ATSAssistMod 的著作權屬於 Kaiz_JP。本專案自 2026 年 11 月起修改原作原始碼，將其移植到 Minecraft 1.20.1 與 RealTrainMod:Reborn。
+
+## 日本語
+
+本プロジェクトは Kai-Z-JP 氏の [ATSAssistMod](https://github.com/Kai-Z-JP/ATSAssistMod) をもとに、原作の GPL-3.0 ライセンスに基づいてソースコードを改変し、ATSAssistMod 1.8.0-rc.2 を Minecraft 1.20.1 に移植して、[RealTrainMod:Reborn](https://github.com/C-TREC/RealTrainMod-Reborn)（RTMR）のアドオンとして使えるようにしたものです。移植版に関する不具合は本プロジェクトの [Issues](https://github.com/C-TREC/RTMR-ATSAssistMod/issues) へお寄せください。
+
+ATSAssistMod は RTM の線路に地上子を設置し、ATC、TASC、ATO、保安装置を構成できる MOD です。IFTTT ブロック、車上保安装置切替器、アドオンのスクリプト向け API（`jp.kaiz.atsassistmod.api`）も含みます。ゲーム内の動作は原作の 1.7.10 版と同じで、NBT、パケット、翻訳キーも原作のものを使っています。
+
+### 動作環境
+
+Minecraft 1.20.1 に、RealTrainMod:Reborn 0.3.5-beta 以降と Architectury API 9.2.14 以降が必要です。Fabric 版は Fabric Loader 0.15.11 以降と Fabric API 0.92.3+1.20.1、Forge 版は Forge 47 が必要です。サーバーとクライアントの両方に導入してください。
+
+### ダウンロードと導入
+
+[Releases](https://github.com/C-TREC/RTMR-ATSAssistMod/releases) からローダーに合った jar（`ATSAssistMod-fabric-1201-*.jar` または `ATSAssistMod-forge-1201-*.jar`）をダウンロードし、`mods` フォルダーに入れてください。
+
+1.7.10 や 1.12.2 の古いワールドを RealTrainMod:Reborn で開くと、RTMR の変換機能が ATSAssistMod のブロックをいったんプレースホルダーとして保存します。本 MOD を導入すると、チャンクの読み込み時に設定ごと自動で復元されます。チェスト、額縁、ドロップアイテム、エンダーチェスト、プレイヤーのインベントリにあるプレースホルダーアイテムも復元されます。変換の前には必ずワールドのバックアップを取ってください。
+
+### 原作との違い
+
+Minecraft 1.20.1 と RTMR に合わせるために必要な変更以外、ゲームの動作は変えていません。主な違いは次のとおりです。登録名は小文字になりました（`atsassistmod:groundunit` など）。パケットはサーバーのメインスレッドで処理します。コンパレーターがブロックエンティティを読めない場合はクラッシュせず 0 を返します。IFTTT の SetBlock は、対応するブロックがない古い数値 ID ではブロックを置きません。どのプレイヤーでもパケットで地上子を設定できること、IFTTT の JavaScript がサーバーで実行されることは原作のままです。信頼できるサーバーでのみ使用してください。
+
+### ビルド
+
+JDK 17 が必要です。まず [RealTrainMod:Reborn](https://github.com/C-TREC/RealTrainMod-Reborn) のタグ `v0.3.5-beta-hotfix1` を取得して `./gradlew build` でビルドし、本プロジェクトと同じ階層の `RealTrainMod-Reborn` フォルダーに置いてください。別の場所に置く場合は `local.properties` に `rtm_dir=<パス>` を書きます。その後 `./gradlew build` を実行すると、jar が `fabric/build/libs` と `forge/build/libs` に出力されます。
+
+### ライセンス
+
+GPL-3.0 です。詳しくは [LICENSE](LICENSE) をご覧ください。原作 ATSAssistMod の著作権は Kaiz_JP に帰属します。本プロジェクトは 2026 年 11 月から原作のソースコードを改変し、Minecraft 1.20.1 と RealTrainMod:Reborn に移植しています。
+
+## English
+
+This project is based on Kai-Z-JP's [ATSAssistMod](https://github.com/Kai-Z-JP/ATSAssistMod) and modifies its source under the GPL-3.0 license the original is released under, porting ATSAssistMod 1.8.0-rc.2 to Minecraft 1.20.1 as an add-on for [RealTrainMod:Reborn](https://github.com/C-TREC/RealTrainMod-Reborn) (RTMR). Please report problems with this port in this project's [Issues](https://github.com/C-TREC/RTMR-ATSAssistMod/issues).
+
+ATSAssistMod places ground units on RTM lines to build ATC, TASC, ATO and train protection systems. It also adds the IFTTT block, the train protection selector and an API for pack scripts (`jp.kaiz.atsassistmod.api`). In-game behaviour is the same as the original 1.7.10 version, and the NBT, packets and translation keys are unchanged.
+
+### Requirements
+
+Minecraft 1.20.1 with RealTrainMod:Reborn 0.3.5-beta or later and Architectury API 9.2.14 or later. The Fabric build needs Fabric Loader 0.15.11 or later and Fabric API 0.92.3+1.20.1; the Forge build needs Forge 47. Install it on both the server and the client.
+
+### Download and installation
+
+Download the jar for your loader (`ATSAssistMod-fabric-1201-*.jar` or `ATSAssistMod-forge-1201-*.jar`) from [Releases](https://github.com/C-TREC/RTMR-ATSAssistMod/releases) and put it in the `mods` folder.
+
+When RealTrainMod:Reborn opens an old 1.7.10 or 1.12.2 world, its converter keeps ATSAssistMod blocks as placeholders. With this mod installed they are restored, settings included, when their chunks load. Placeholder items in chests, item frames, dropped items, ender chests and player inventories are restored as well. Always back up a world before converting it.
+
+### Differences from the original
+
+Apart from the changes Minecraft 1.20.1 and RTMR require, gameplay is unchanged. Registry names are now lower case (`atsassistmod:groundunit` and so on), packets are handled on the server thread, a comparator that cannot read the block entity returns 0 instead of crashing the game, and the IFTTT SetBlock action does not place anything for an old numeric ID that has no matching block. As in the original, any player can configure ground units through the packet and IFTTT JavaScript runs on the server, so use the mod only on servers you trust.
+
+### Building
+
+JDK 17 is required. Check out [RealTrainMod:Reborn](https://github.com/C-TREC/RealTrainMod-Reborn) at tag `v0.3.5-beta-hotfix1`, build it with `./gradlew build` and place it in a `RealTrainMod-Reborn` folder next to this project, or set `rtm_dir=<path>` in `local.properties`. Then run `./gradlew build`; the jars are written to `fabric/build/libs` and `forge/build/libs`.
+
+### License
+
+GPL-3.0; see [LICENSE](LICENSE). The original ATSAssistMod is copyright Kaiz_JP. This project has modified the original source since November 2026 to port it to Minecraft 1.20.1 and RealTrainMod:Reborn.

@@ -1,0 +1,43 @@
+modLoader = "javafml"
+loaderVersion = "[47,)"
+license = "GPL-3.0-only"
+issueTrackerURL = "https://github.com/C-TREC/RTMR-ATSAssistMod/issues"
+
+[[mods]]
+modId = "atsassistmod"
+version = "${version}"
+displayName = "ATSAssistMod"
+displayURL = "https://github.com/C-TREC/RTMR-ATSAssistMod"
+authors = "Kaiz_JP (ATSAssistMod)"
+credits = "C-TREC (Minecraft 1.20.1 port for RealTrainMod:Reborn)"
+description = '''
+ATSAssistMod (Kai-Z-JP, 1.7.10 / KaizPatchX) ported to Minecraft 1.20.1 (Forge) for RealTrainMod:Reborn. Ground units (ATC / TASC / ATO / train protection), IFTTT block, train protection selector, pack script API jp.kaiz.atsassistmod.api.
+'''
+
+[[dependencies.atsassistmod]]
+modId = "forge"
+mandatory = true
+versionRange = "[47,)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.atsassistmod]]
+modId = "minecraft"
+mandatory = true
+versionRange = "[1.20.1,1.20.2)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.atsassistmod]]
+modId = "architectury"
+mandatory = true
+versionRange = "[9.2.14,)"
+ordering = "AFTER"
+side = "BOTH"
+
+[[dependencies.atsassistmod]]
+modId = "rtm"
+mandatory = true
+versionRange = "[0.3.5-beta,)"
+ordering = "AFTER"
+side = "BOTH"

@@ -1,0 +1,140 @@
+// Forge loader part (Forge 47.x = Minecraft 1.20.1): the @Mod class / Forge event glue (jp.kaiz.atsassistmod.forge),
+// the platform services, META-INF/mods.toml and the jar
+// forge/build/libs/ATSAssistMod-forge-1201-<version>.jar (common shadowed in, remapped to SRG).
+plugins {
+	id 'com.github.johnrengelman.shadow'
+}
+
+architectury {
+	platformSetupLoomIde()
+	forge()
+}
+
+base {
+	archivesName = "${rootProject.archives_base_name}-forge-1201"
+}
+
+// the mixin config, named in the jar manifest (MixinConfigs) as RTM does (see its forge/build.gradle);
+// dev runs: src/main/resources/META-INF/MANIFEST.MF
+def atsaMixinConfigs = "atsassistmod.mixins.json"
+
+configurations {
+	common
+	shadowCommon // common classes / resources go into this jar
+	shadowLib // Jackson, relocated into this jar (see below)
+	compileClasspath.extendsFrom common
+	runtimeClasspath.extendsFrom common
+	developmentForge.extendsFrom common
+}
+
+
+def rtmForgeJar = rootProject.rtmJarFile('rtmForgeJar', 'rtm_forge_jar')
+
+/** Kotlin for Forge's jar-in-jar (its mod, language provider, library): dev runs only, as RTM's forge/build.gradle */
+def kffNestedJars() {
+	def all = configurations.detachedConfiguration(dependencies.create("thedarkcolour:kotlinforforge:${rootProject.kotlin_for_forge_version}")).resolve().find { it.name.endsWith("-all.jar") }
+	def dir = layout.buildDirectory.dir("kff").get().asFile
+	copy {
+		from(zipTree(all)) { include "META-INF/jarjar/*.jar" }
+		into dir
+		eachFile { it.path = it.name }
+		includeEmptyDirs = false
+	}
+	return fileTree(dir) { include "*.jar" }.files
+}
+
+repositories {
+	// RTM's script libraries as Forge GAMELIBRARY jars (made by RTM's forge/build.gradle): dev runs only
+	maven {
+		url rootProject.rtmJarFile('rtmGameLibRepo', 'rtm_gamelib_repo')
+		content { includeVersionByRegex(".*", ".*-gamelib", ".*") }
+	}
+	// Kotlin for Forge (RTM's runtime)
+	maven {
+		url "https://thedarkcolour.github.io/KotlinForForge/"
+		content { includeGroup "thedarkcolour" }
+	}
+}
+
+dependencies {
+	forge "net.minecraftforge:forge:${rootProject.minecraft_version}-${rootProject.forge_version}"
+	modApi "dev.architectury:architectury-forge:${rootProject.architectury_version}"
+
+	common(project(path: ':common', configuration: 'namedElements')) { transitive false }
+	shadowCommon(project(path: ':common', configuration: 'transformProductionForge')) { transitive false }
+
+	// RealTrainMod:Reborn (mod id "rtm"; not bundled). Dev runs (local runtime: no dependency of the published jar): RTM
+	// and the runtime its jar-in-jar brings in a game (not unpacked in dev runs), as in RTM's own forge/build.gradle
+	modCompileOnly files(rtmForgeJar)
+	modLocalRuntime files(rtmForgeJar)
+	modLocalRuntime "thedarkcolour:kotlinforforge:${rootProject.kotlin_for_forge_version}"
+	localRuntime files(provider { kffNestedJars() })
+	localRuntime "io.github.llamalad7:mixinextras-forge:${rootProject.mixinextras_version}"
+	localRuntime "org.apache.groovy:groovy-gamelib:4.0.27"
+	localRuntime files(rootProject.rtmJarFile('rtmNashornJar', 'rtm_nashorn_jar'))
+	localRuntime files(rootProject.rtmJarFile('rtmSaiJar', 'rtm_sai_jar'))
+
+	// IFTTT container (de)serialization (see common/build.gradle). Forge: shadowed into the jar and relocated
+	// (jp.kaiz.atsassistmod.shadow.jackson), so no plain library jar has to go through Forge's jar-in-jar / module
+	// layers; dev runs: the plain jars on the class path
+	forgeRuntimeLibrary "com.fasterxml.jackson.core:jackson-databind:${rootProject.jackson_version}"
+	forgeRuntimeLibrary "com.fasterxml.jackson.core:jackson-core:${rootProject.jackson_version}"
+	forgeRuntimeLibrary "com.fasterxml.jackson.core:jackson-annotations:${rootProject.jackson_version}"
+	shadowLib "com.fasterxml.jackson.core:jackson-databind:${rootProject.jackson_version}"
+	shadowLib "com.fasterxml.jackson.core:jackson-core:${rootProject.jackson_version}"
+	shadowLib "com.fasterxml.jackson.core:jackson-annotations:${rootProject.jackson_version}"
+}
+
+processResources {
+	def version = project.version
+	inputs.property 'version', version
+
+	filesMatching('META-INF/mods.toml') {
+		expand 'version': version
+	}
+}
+
+shadowJar {
+	exclude 'fabric.mod.json'
+	exclude 'META-INF/MANIFEST.MF'
+	manifest { attributes('MixinConfigs': atsaMixinConfigs) }
+	exclude 'architectury.common.json'
+	configurations = [project.configurations.shadowCommon, project.configurations.shadowLib]
+	// Jackson: no module descriptor / multi-release copies / service files of its own in this jar
+	exclude 'module-info.class'
+	exclude 'META-INF/versions/**'
+	exclude 'META-INF/services/com.fasterxml.**'
+	exclude 'META-INF/LICENSE', 'META-INF/NOTICE', 'META-INF/maven/**'
+	relocate 'com.fasterxml.jackson', 'jp.kaiz.atsassistmod.shadow.jackson'
+	archiveClassifier = 'dev-shadow'
+	from(rootProject.file('LICENSE')) {
+		rename { "${it}_ATSAssistMod" }
+	}
+}
+
+remapJar {
+	inputFile.set shadowJar.archiveFile
+	dependsOn shadowJar
+	archiveClassifier = null
+}
+
+jar {
+	exclude 'META-INF/MANIFEST.MF'
+	manifest { attributes('MixinConfigs': atsaMixinConfigs) }
+	archiveClassifier = 'dev'
+	from(rootProject.file('LICENSE')) {
+		rename { "${it}_ATSAssistMod" }
+	}
+}
+
+sourcesJar {
+	def commonSources = project(':common').sourcesJar
+	dependsOn commonSources
+	from commonSources.archiveFile.map { zipTree(it) }
+}
+
+components.java {
+	withVariantsFromConfiguration(project.configurations.shadowRuntimeElements) {
+		skip()
+	}
+}

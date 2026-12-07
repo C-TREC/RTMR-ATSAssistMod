@@ -1,0 +1,20 @@
+{
+  "parent": "atsassistmod:block/groundunit_0",
+  "overrides": [
+    { "predicate": { "atsassistmod:meta": 0.0625 }, "model": "atsassistmod:block/groundunit_1" },
+    { "predicate": { "atsassistmod:meta": 0.125 }, "model": "atsassistmod:block/groundunit_2" },
+    { "predicate": { "atsassistmod:meta": 0.1875 }, "model": "atsassistmod:block/groundunit_3" },
+    { "predicate": { "atsassistmod:meta": 0.25 }, "model": "atsassistmod:block/groundunit_4" },
+    { "predicate": { "atsassistmod:meta": 0.3125 }, "model": "atsassistmod:block/groundunit_5" },
+    { "predicate": { "atsassistmod:meta": 0.375 }, "model": "atsassistmod:block/groundunit_6" },
+    { "predicate": { "atsassistmod:meta": 0.4375 }, "model": "atsassistmod:block/groundunit_7" },
+    { "predicate": { "atsassistmod:meta": 0.5 }, "model": "atsassistmod:block/groundunit_8" },
+    { "predicate": { "atsassistmod:meta": 0.5625 }, "model": "atsassistmod:block/groundunit_9" },
+    { "predicate": { "atsassistmod:meta": 0.625 }, "model": "atsassistmod:block/groundunit_10" },
+    { "predicate": { "atsassistmod:meta": 0.6875 }, "model": "atsassistmod:block/groundunit_11" },
+    { "predicate": { "atsassistmod:meta": 0.75 }, "model": "atsassistmod:block/groundunit_12" },
+    { "predicate": { "atsassistmod:meta": 0.8125 }, "model": "atsassistmod:block/groundunit_13" },
+    { "predicate": { "atsassistmod:meta": 0.875 }, "model": "atsassistmod:block/groundunit_14" },
+    { "predicate": { "atsassistmod:meta": 0.9375 }, "model": "atsassistmod:block/groundunit_15" }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "jp.kaiz.atsassistmod.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "mixins": [
+    "LevelChunkMixin"
+  ],
+  "client": [
+    "client.EntityRenderDistanceMixin",
+    "client.VehicleRenderDistanceMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

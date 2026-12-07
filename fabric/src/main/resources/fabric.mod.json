@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "id": "atsassistmod",
+  "version": "${version}",
+  "name": "ATSAssistMod",
+  "description": "ATSAssistMod (Kai-Z-JP, 1.7.10 / KaizPatchX) ported to Minecraft 1.20.1 (Fabric) for RealTrainMod:Reborn. Ground units (ATC / TASC / ATO / train protection), IFTTT block, train protection selector, pack script API jp.kaiz.atsassistmod.api.",
+  "authors": [
+    "Kaiz_JP (ATSAssistMod)"
+  ],
+  "contributors": [
+    "C-TREC (Minecraft 1.20.1 port for RealTrainMod:Reborn)"
+  ],
+  "contact": {
+    "homepage": "https://github.com/Kai-Z-JP/ATSAssistMod",
+    "sources": "https://github.com/C-TREC/RTMR-ATSAssistMod",
+    "issues": "https://github.com/C-TREC/RTMR-ATSAssistMod/issues"
+  },
+  "license": "GPL-3.0-only",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "jp.kaiz.atsassistmod.fabric.ATSAssistFabric"
+    ],
+    "client": [
+      "jp.kaiz.atsassistmod.fabric.ATSAssistFabricClient"
+    ]
+  },
+  "mixins": [
+    "atsassistmod.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.15.0",
+    "minecraft": "1.20.1",
+    "java": ">=17",
+    "fabric-api": "*",
+    "architectury": ">=9.2.14",
+    "rtm": ">=0.3.5-beta"
+  }
+}

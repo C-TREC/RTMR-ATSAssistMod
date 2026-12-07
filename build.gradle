@@ -1,0 +1,63 @@
+// ATSAssistMod for RealTrainMod:Reborn, Minecraft 1.20.1, Architectury layout (build setup as RealTrainMod:Reborn):
+//   common/  loader independent code + assets (Architectury API, jp.kaiz.atsassistmod.platform @ExpectPlatform)
+//   fabric/  Fabric entrypoints, fabric.mod.json
+//   forge/   Forge 47 @Mod glue, META-INF/mods.toml
+plugins {
+	id 'architectury-plugin' version "${architectury_plugin_version}"
+	id 'dev.architectury.loom' version "${loom_version}" apply false
+	id 'com.github.johnrengelman.shadow' version '8.1.1' apply false
+}
+
+architectury {
+	minecraft = rootProject.minecraft_version
+}
+
+subprojects {
+	apply plugin: 'dev.architectury.loom'
+
+	loom {
+		silentMojangMappingsLicense()
+	}
+
+	dependencies {
+		minecraft "com.mojang:minecraft:${rootProject.minecraft_version}"
+		mappings loom.officialMojangMappings()
+	}
+}
+
+allprojects {
+	apply plugin: 'java'
+	apply plugin: 'architectury-plugin'
+
+	version = rootProject.version
+	group = rootProject.group
+
+	repositories {
+		mavenCentral()
+		maven { url "https://maven.architectury.dev/" }
+	}
+
+	tasks.withType(JavaCompile).configureEach {
+		it.options.encoding = 'UTF-8'
+		it.options.release = 17
+	}
+
+	java {
+		withSourcesJar()
+		sourceCompatibility = JavaVersion.VERSION_17
+		targetCompatibility = JavaVersion.VERSION_17
+	}
+}
+
+// local.properties (not in git): machine-specific values that override gradle.properties, e.g. rtm_dir=<path>
+def localProperties = rootProject.file('local.properties')
+if (localProperties.exists()) {
+	def p = new Properties()
+	localProperties.withInputStream { p.load(it) }
+	p.each { k, v -> rootProject.ext.set(k as String, v) }
+}
+
+/** a RealTrainMod:Reborn file: -P<override>, else the gradle.properties path inside rtm_dir (relative to this folder) */
+ext.rtmJarFile = { String override, String key ->
+	rootProject.file(rootProject.findProperty(override) ?: "${rootProject.property('rtm_dir')}/${rootProject.property(key)}")
+}

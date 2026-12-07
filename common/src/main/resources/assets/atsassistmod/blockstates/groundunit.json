@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "meta=0": { "model": "atsassistmod:block/groundunit_0" },
+    "meta=1": { "model": "atsassistmod:block/groundunit_1" },
+    "meta=2": { "model": "atsassistmod:block/groundunit_2" },
+    "meta=3": { "model": "atsassistmod:block/groundunit_3" },
+    "meta=4": { "model": "atsassistmod:block/groundunit_4" },
+    "meta=5": { "model": "atsassistmod:block/groundunit_5" },
+    "meta=6": { "model": "atsassistmod:block/groundunit_6" },
+    "meta=7": { "model": "atsassistmod:block/groundunit_7" },
+    "meta=8": { "model": "atsassistmod:block/groundunit_8" },
+    "meta=9": { "model": "atsassistmod:block/groundunit_9" },
+    "meta=10": { "model": "atsassistmod:block/groundunit_10" },
+    "meta=11": { "model": "atsassistmod:block/groundunit_11" },
+    "meta=12": { "model": "atsassistmod:block/groundunit_12" },
+    "meta=13": { "model": "atsassistmod:block/groundunit_13" },
+    "meta=14": { "model": "atsassistmod:block/groundunit_14" },
+    "meta=15": { "model": "atsassistmod:block/groundunit_15" }
+  }
+}

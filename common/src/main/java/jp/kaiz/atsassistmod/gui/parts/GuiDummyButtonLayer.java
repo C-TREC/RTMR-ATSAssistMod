@@ -1,0 +1,37 @@
+package jp.kaiz.atsassistmod.gui.parts;
+
+import tw.com.c_trec.rtmr.ngtlib.renderer.compat.GL11;
+import tw.com.c_trec.rtmr.compat.gui.GuiButton;
+import tw.com.c_trec.rtmr.compat.gui.LegacyGui;
+import net.fabricmc.api.EnvType;
+import net.fabricmc.api.Environment;
+import net.minecraft.client.Minecraft;
+import net.minecraft.resources.ResourceLocation;
+
+@Environment(EnvType.CLIENT)
+public class GuiDummyButtonLayer extends GuiButton {
+    ResourceLocation texture;
+    float scale;
+
+    public GuiDummyButtonLayer(int xPos, int yPos, ResourceLocation texture, float scale) {
+        super(-1, xPos, yPos, 0, 0, "");
+        this.enabled = false;
+        this.texture = texture;
+        this.scale = scale;
+    }
+
+    @Override
+    public void drawButton(Minecraft mc, int x, int y, float partialTicks) {
+        if (this.visible) {
+            GL11.glPushMatrix();
+            GL11.glEnable(GL11.GL_BLEND);
+            GL11.glTranslatef(this.x, this.y, 1.0F);
+            GL11.glScalef(this.scale, this.scale, 1.0F);
+            GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
+            LegacyGui.bindTexture(this.texture);
+            this.drawTexturedModalRect(0, 0, 0, 0, 256, 256);
+            GL11.glDisable(GL11.GL_BLEND);
+            GL11.glPopMatrix();
+        }
+    }
+}

@@ -1,0 +1,16 @@
+.gradle/
+build/
+out/
+classes/
+.idea/
+*.iml
+bin/
+.classpath
+.project
+.settings/
+.vscode/
+run/
+libs/*.jar
+hs_err_*.log
+*.hprof
+local.properties

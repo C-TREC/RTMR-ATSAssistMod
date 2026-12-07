@@ -1,0 +1,15 @@
+pluginManagement {
+	repositories {
+		maven { url "https://maven.fabricmc.net/" }
+		maven { url "https://maven.architectury.dev/" }
+		maven { url "https://maven.minecraftforge.net/" }
+		gradlePluginPortal()
+	}
+}
+
+// Architectury layout (as the RTM port, ../RTM_Fabric1204): common (loader independent) + one subproject per loader
+include("common")
+include("fabric")
+include("forge")
+
+rootProject.name = 'atsassistmod'
