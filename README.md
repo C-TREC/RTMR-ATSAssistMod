@@ -24,6 +24,8 @@ Minecraft 1.20.1，並安裝 RealTrainMod:Reborn 0.3.6-beta 以上與 Architectu
 
 ATC、TASC、ATO 與列車保安裝置不再直接扳動司機的把手，而是透過 RealTrainMod:Reborn 的列車自動控制通道下達指令，由 RTMR 與把手合併：保安裝置與緊急煞車按鈕走保護通道，ATO 與 TASC 走自動運轉通道。原作固定使用 RTM 預設段位表的段位（B4、B7、P5 等），現在改依各車自己的段位表換算，段數不同的列車也能正確制動。速度預告與 TASC 在所需減速度超過與原作相同的門檻後開始制動，之後依所需減速度直接下指令，不再在 B4 到 EB 之間切換。TASC 停車後會保持制動，直到司機扳動把手；緊急煞車按鈕會保持到列車停止且司機把把手扳到緊急煞車段為止。實體主控器視為司機的把手。
 
+ATO 以 ATO 速限減 1 km/h 為目標，使用 RTMR 的細分出力段位定速：持續量測行車阻力（平地的滾動阻力、坡道的坡度），選擇最接近所需的出力段，在平地與上坡保持出力行駛，不再像原作那樣在全力加速與惰行之間反覆切換。由於 RTM 的制動不計入坡度，下坡時改為惰行與輕度制動交替，並盡量減少緩解的次數。速度預告、TASC 與 ATO 在制動途中所需減速度變小時，會降到最低一段制動而不緩解成惰行，直到滿足預告速度或列車停止為止。TASC 停車時與停車後保持的制動為 B5（原作為 B7）。
+
 ### 建置
 
 需要 JDK 17。先取得 [RealTrainMod:Reborn](https://github.com/C-TREC/RealTrainMod-Reborn) 的 `v0.3.6-beta` 標籤並以 `./gradlew build` 建置，放在本專案旁邊的 `RealTrainMod-Reborn` 資料夾；放在其他位置時，請在 `local.properties` 寫入 `rtm_dir=<路徑>`。接著執行 `./gradlew build`，jar 會輸出到 `fabric/build/libs` 與 `forge/build/libs`。
@@ -54,6 +56,8 @@ Minecraft 1.20.1 と RTMR に合わせるために必要な変更と、後述す
 
 ATC、TASC、ATO、列車保安装置は運転士のマスコンを直接動かさず、RealTrainMod:Reborn の列車自動制御チャンネルで指令を出し、RTMR がマスコンとまとめます。保安装置と非常ブレーキボタンは保護チャンネル、ATO と TASC は自動運転チャンネルを使います。原作は RTM の既定ノッチ表のノッチ（B4、B7、P5 など）を固定で使っていましたが、各車両自身のノッチ表で換算するようにしたので、段数の異なる列車でも正しくブレーキが掛かります。速度予告と TASC は、必要な減速度が原作と同じしきい値を超えるとブレーキを掛け始め、以後は B4～EB を切り替えるのではなく必要な減速度をそのまま指令します。TASC で停車した後は、運転士がマスコンを動かすまでブレーキを保持します。非常ブレーキボタンは、列車が停止して運転士がマスコンを非常ブレーキに入れるまで保持されます。実物の主幹制御器はマスコンとして扱います。
 
+ATO は ATO 制限速度より 1 km/h 低い速度を目標に、RTMR の細かい力行段で定速運転します。走行抵抗（平坦線の転がり抵抗、勾配）を常に測り、必要な加速度に最も近い力行段を選ぶので、平坦線や上り勾配では力行を保ったまま走り、原作のように全力力行と惰行を繰り返すことはありません。RTM のブレーキは勾配を考慮しないため、下り勾配では惰行と弱いブレーキを交互に使い、緩解の回数をできるだけ減らします。速度予告、TASC、ATO のブレーキは、途中で必要な減速度が小さくなっても惰行に緩解せず最も弱いブレーキ段まで弱め、予告速度に達するか列車が停止するまで保ちます。TASC の停車時と停車後に保持するブレーキは B5 です（原作は B7）。
+
 ### ビルド
 
 JDK 17 が必要です。まず [RealTrainMod:Reborn](https://github.com/C-TREC/RealTrainMod-Reborn) のタグ `v0.3.6-beta` を取得して `./gradlew build` でビルドし、本プロジェクトと同じ階層の `RealTrainMod-Reborn` フォルダーに置いてください。別の場所に置く場合は `local.properties` に `rtm_dir=<パス>` を書きます。その後 `./gradlew build` を実行すると、jar が `fabric/build/libs` と `forge/build/libs` に出力されます。
@@ -83,6 +87,8 @@ When RealTrainMod:Reborn opens an old 1.7.10 or 1.12.2 world, its converter keep
 Apart from the changes Minecraft 1.20.1 and RTMR require and the way trains are controlled, described below, gameplay is unchanged. Registry names are now lower case (`atsassistmod:groundunit` and so on), packets are handled on the server thread, a comparator that cannot read the block entity returns 0 instead of crashing the game, and the IFTTT SetBlock action does not place anything for an old numeric ID that has no matching block. As in the original, any player can configure ground units through the packet and IFTTT JavaScript runs on the server, so use the mod only on servers you trust.
 
 ATC, TASC, ATO and the train protection systems no longer move the driver's lever. They send commands on RealTrainMod:Reborn's train control channels, and RTMR combines them with the lever: the train protection systems and the emergency brake button use protection channels, ATO and TASC use automatic channels. The original used fixed notches of RTM's default notch table (B4, B7, P5 and so on); these are now converted on each car's own table, so trains with a different number of notches brake correctly. Speed notices and TASC start braking once the needed deceleration passes the same threshold as in the original, and from then on ask for exactly that deceleration instead of switching between B4 and EB. After a TASC stop the brake is held until the driver moves the lever, and the emergency brake button holds until the train has stopped and the driver has moved the lever to the emergency notch. A hardware master controller acts as the driver's lever.
+
+ATO holds a target of the ATO speed limit minus 1 km/h on RealTrainMod:Reborn's fine power steps. It keeps measuring the running resistance (rolling resistance on the level, the gradient on a slope) and picks the power step closest to what is needed, so on the level and uphill the train runs with power on instead of switching between full power and coasting as in the original. RTM's brakes ignore the gradient, so downhill ATO alternates between coasting and a light brake and releases the brake as seldom as possible. When a speed notice, TASC or ATO is braking and the needed deceleration becomes small, the brake is eased to the lowest step rather than released to coasting, until the notice speed is reached or the train stops. TASC stops and holds the train with B5 (B7 in the original).
 
 ### Building
 

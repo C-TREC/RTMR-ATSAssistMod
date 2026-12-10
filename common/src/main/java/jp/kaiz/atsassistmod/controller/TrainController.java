@@ -3,6 +3,7 @@ package jp.kaiz.atsassistmod.controller;
 import jp.kaiz.atsassistmod.controller.trainprotection.TrainProtection;
 import jp.kaiz.atsassistmod.controller.trainprotection.TrainProtectionType;
 import jp.ngt.rtm.entity.train.EntityTrainBase;
+import jp.ngt.rtm.modelpack.cfg.TrainConfig;
 import tw.com.c_trec.rtmr.api.train.TrainControl;
 import tw.com.c_trec.rtmr.api.train.TrainControl.Command;
 import tw.com.c_trec.rtmr.api.train.TrainControl.Kind;
@@ -26,6 +27,11 @@ import java.util.Map;
  * The original fixed notches of RTM's default table (B4, B5, B7, EB = -8, P5) are taken as ratios of each car's own
  * table; speed notices and TASC ask for the deceleration they need once it passes the original start threshold.
  * A hardware master controller (setControllerNotch) is the driver's lever.
+ * <p>
+ * User decisions 2026-12-11: ATO holds its target (the ATO speed limit - 1 km/h) on the fine power steps
+ * ({@link AtoGovernor}) instead of switching between full power and coasting; a brake that is no longer needed is
+ * eased to the lowest step instead of being released to coasting (no brake release sound on the way down; it is
+ * released when the speed notice is met or the train stands); TASC stops and holds with B5 (the original B7).
  */
 public class TrainController {
     /** requests last a few ticks and are renewed every tick; they run out if this controller is dropped */
@@ -34,6 +40,10 @@ public class TrainController {
     public static double noticeBrakeStart = 0.8D;
     /** needed deceleration (m/s²) above which TASC starts to brake (the original table: B6 above 1.0) */
     public static double tascBrakeStart = 1.0D;
+    /** the brake of the TASC stop and of the hold after it: B5 of RTM's default table (the original B7) */
+    static final float TASC_STOP_BRAKE = 5.0F / 7.0F;
+    /** the lowest brake step (any ratio above 0 is at least one step) */
+    static final float MIN_BRAKE = 1.0E-3F;
 
     static final String CH_ATC = "atsassistmod:atc", CH_EB = "atsassistmod:eb", CH_ATO = "atsassistmod:ato", CH_TASC = "atsassistmod:tasc";
 
@@ -42,7 +52,10 @@ public class TrainController {
     private int maxSpeed = 0;
 
     private boolean ATO = false;
-    private boolean acceleratorControlling = false;
+    private final AtoGovernor governor = new AtoGovernor();
+    /** the train's tick the governor last ran on (onUpdate runs at the start and at the end of each server tick) */
+    private int governorTick = Integer.MIN_VALUE;
+    private Command atoCommand = Command.coast();
     public final TASCController tascController = new TASCController();
 
     private TrainProtection tp;
@@ -153,6 +166,9 @@ public class TrainController {
     }
 
     public void enableATO(int speed) {
+        if (!this.ATO) {
+            this.governor.reset();
+        }
         this.ATO = true;
         this.maxSpeed = speed;
     }
@@ -202,6 +218,8 @@ public class TrainController {
         // automatic "ato": the strongest of the notices while ATO drives
         float atoKmhps = -1.0F;
         boolean atoEb = false;
+        // the lowest target of the notices that started to brake: ATO holds it until the limit section
+        int noticeTarget = Integer.MAX_VALUE;
 
         List<SpeedOrder> removeList = new ArrayList<>();
         //制限速度
@@ -216,6 +234,7 @@ public class TrainController {
                 if (speedOrder.isAutoBrake() || automatic) {
                     double need = speedOrder.getNeedDeceleration(speedH, noticeBrakeStart);
                     if (!Double.isNaN(need)) {
+                        noticeTarget = Math.min(noticeTarget, speedOrder.getTargetSpeed());
                         float kmhps = (float) (need * 3.6D);
                         // the original table: EB above B7 of the default table (1.4 m/s²) -> above the car's B max
                         boolean eb = kmhps > brakes.maxService();
@@ -235,25 +254,18 @@ public class TrainController {
 
         //スピードオーバー時
         boolean overSpeed = speedH > this.getSpeedLimit();
-        boolean wantAccelerate = this.acceleratorControlling;
         if (overSpeed) {
             //5km/h以上オーバーの時はB7 (5km/h未満はB4)
             atcKmhps = Math.max(atcKmhps, brakes.ofRatio(speedH - this.getSpeedLimit() < 5f ? 4.0F / 7.0F : 1.0F));
-        } else if (automatic) {
-            //10km/h下回っていたら加速 制限時速より2km/h下まで加速で解除
-            if (!this.acceleratorControlling) {
-                if ((this.getATOSpeedLimit() - speedH) > 10 || speedH == 0) {
-                    wantAccelerate = true;
-                }
-            } else if (this.getATOSpeedLimit() - speedH < 2) {
-                wantAccelerate = false;
-            }
         }
         if (atcEb) {
             out.put(CH_ATC, Command.emergency());
-        } else if (atcKmhps >= 0.0F) {
-            // a notice below the coasting resistance still cuts the power (the original "notch 0")
-            out.put(CH_ATC, atcKmhps > brakes.coast() ? Command.deceleration(atcKmhps) : Command.powerLimit(0.0F));
+        } else if (atcKmhps > 0.0F) {
+            // a notice that still asks for less than the coasting resistance keeps the lowest brake step
+            out.put(CH_ATC, brakeAtLeast(atcKmhps, brakes));
+        } else if (atcKmhps == 0.0F) {
+            // the notice is met (below its target - 2 km/h): no brake, the power stays cut (the original "notch 0")
+            out.put(CH_ATC, Command.powerLimit(0.0F));
         }
 
         //TASC
@@ -264,7 +276,7 @@ public class TrainController {
         }
         if (this.tascController.isEnable()) {
             if (this.tascController.isStopPosition()) {
-                // less than 1 m left: the highest service brake until the train stands, then TASC ends
+                // less than 1 m left: B5 until the train stands, then TASC ends
                 this.tascController.setBraking(true);
                 this.ATO = false;
                 if (speedH <= 0F || this.isManualDrive()) {
@@ -273,7 +285,7 @@ public class TrainController {
                         this.stopHoldLever = this.train.getNotch();
                     }
                 } else {
-                    out.put(CH_TASC, Command.brake(1.0F));
+                    out.put(CH_TASC, Command.brake(TASC_STOP_BRAKE));
                     tascBrake = true;
                 }
             } else {
@@ -282,15 +294,14 @@ public class TrainController {
                     this.disableATO();
                     if (!this.isManualDrive()) {
                         float kmhps = (float) (need * 3.6D);
-                        out.put(CH_TASC, kmhps > brakes.maxService() ? Command.emergency()
-                                : kmhps > brakes.coast() ? Command.deceleration(kmhps) : Command.coast());
+                        out.put(CH_TASC, kmhps > brakes.maxService() ? Command.emergency() : brakeAtLeast(kmhps, brakes));
                         tascBrake = true;
                     }
                 }
             }
         }
         if (this.stopHoldLever != Integer.MIN_VALUE) {
-            out.put(CH_TASC, Command.brake(1.0F));
+            out.put(CH_TASC, Command.brake(TASC_STOP_BRAKE));
             tascBrake = true;
         }
 
@@ -312,20 +323,79 @@ public class TrainController {
             }
         }
 
-        // ATO: power up to the target speed, coast, or the notices' brake; no power while anything brakes
-        boolean anyBrake = out.containsKey(CH_ATC) || tpCommand != null || this.emergencyBrake || tascBrake || atoKmhps >= 0.0F;
-        this.acceleratorControlling = !anyBrake && automatic && wantAccelerate;
+        // ATO: the notices' brake, else the governor (fine power steps / coasting / a light brake downhill); no power
+        // while anything else brakes
+        boolean noticeBrake = atoEb || atoKmhps > 0.0F;
+        boolean anyBrake = out.containsKey(CH_ATC) || tpCommand != null || this.emergencyBrake || tascBrake || noticeBrake;
         if (automatic && !this.tascController.isBreaking()) {
+            if (this.train.tickCount != this.governorTick) {
+                // once per tick of the train: the speed and the effective command of that tick
+                this.governorTick = this.train.tickCount;
+                boolean appliedBrake = TrainControl.brakeRatio(this.train) > 0.0F || TrainControl.isEmergencyBrake(this.train);
+                float target = Math.min(this.getATOSpeedLimit(), noticeTarget) - 1.0F;
+                AtoGovernor.Output o = this.governor.update(Math.abs(speedH), target, TrainControl.powerRatio(this.train),
+                        appliedBrake, !anyBrake, new CarTraction(this.train, brakes));
+                this.atoCommand = o.brake() ? brakeAtLeast(o.value(), brakes) : o.value() > 0.0F ? Command.power(o.value()) : Command.coast();
+            }
             if (atoEb) {
                 out.put(CH_ATO, Command.emergency());
-            } else if (atoKmhps >= 0.0F) {
-                out.put(CH_ATO, atoKmhps > brakes.coast() ? Command.deceleration(atoKmhps) : Command.coast());
+            } else if (atoKmhps > 0.0F) {
+                out.put(CH_ATO, brakeAtLeast(atoKmhps, brakes));
             } else {
-                out.put(CH_ATO, this.acceleratorControlling ? Command.power(1.0F) : Command.coast());
+                out.put(CH_ATO, anyBrake ? Command.coast() : this.atoCommand);
             }
+        } else {
+            this.governorTick = Integer.MIN_VALUE;
+            this.governor.reset();
         }
 
         this.send(out, tpChannel);
+    }
+
+    /** a service brake of {@code kmhps}, at least the lowest brake step (never released to coasting) */
+    static Command brakeAtLeast(float kmhps, CarBrakes brakes) {
+        return kmhps > brakes.coast() * 1.01F + 0.001F ? Command.deceleration(kmhps) : Command.brake(MIN_BRAKE);
+    }
+
+    /** the car's traction table for the ATO governor (RTM's accelerateions / maxSpeed; a pack script: the table too) */
+    private static final class CarTraction implements AtoGovernor.Car {
+        private final TrainConfig cfg;
+        private final int notches, steps;
+        private final float coast;
+
+        CarTraction(EntityTrainBase train, CarBrakes brakes) {
+            this.cfg = train.getResourceState().getResourceSet().getConfig();
+            this.notches = TrainControl.powerSteps(train);
+            this.steps = TrainControl.isStepless(train) ? 200 : TrainControl.autoSteps(train)[0];
+            this.coast = brakes.coast();
+        }
+
+        @Override
+        public int steps() {
+            return this.steps;
+        }
+
+        @Override
+        public float traction(float ratio, float speedKmh) {
+            float pos = Math.max(0.0F, Math.min(1.0F, ratio)) * this.notches;
+            int n = (int) Math.floor(pos);
+            float t = pos - n;
+            float lo = n == 0 ? 0.0F : this.notch(n, speedKmh);
+            return t <= 1.0E-4F || n >= this.notches ? lo : lo + (this.notch(n + 1, speedKmh) - lo) * t;
+        }
+
+        /** power notch k (1..) as EnumNotch: 0 at / above its maxSpeed, else the table (km/h/s) */
+        private float notch(int k, float speedKmh) {
+            if (speedKmh / 72.0F >= this.cfg.maxSpeed[Math.min(this.cfg.maxSpeed.length - 1, k - 1)]) {
+                return 0.0F;
+            }
+            return this.cfg.accelerateions[Math.min(this.cfg.accelerateions.length - 1, k - 1)] * 1440.0F;
+        }
+
+        @Override
+        public float coast() {
+            return this.coast;
+        }
     }
 
     /** an ATSAssistMod notch of RTM's default table as a protection command: -8 = EB, -k = k / 7 of the car's B max */
