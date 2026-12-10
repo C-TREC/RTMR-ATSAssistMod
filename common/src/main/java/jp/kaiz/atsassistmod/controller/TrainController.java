@@ -3,11 +3,40 @@ package jp.kaiz.atsassistmod.controller;
 import jp.kaiz.atsassistmod.controller.trainprotection.TrainProtection;
 import jp.kaiz.atsassistmod.controller.trainprotection.TrainProtectionType;
 import jp.ngt.rtm.entity.train.EntityTrainBase;
+import tw.com.c_trec.rtmr.api.train.TrainControl;
+import tw.com.c_trec.rtmr.api.train.TrainControl.Command;
+import tw.com.c_trec.rtmr.api.train.TrainControl.Kind;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 
+/**
+ * port (RTMR TrainControl, user decisions 2026-12-10): ATSAssistMod no longer moves the driver's lever. Its systems
+ * request on RTM:Reborn's train control channels; RTM:Reborn combines them with the lever (EB first, the strongest
+ * brake, any brake cuts power, the automatic system drives instead of the driver):
+ * <ul>
+ * <li>PROTECTION "atsassistmod:atc": over the speed limit (B4 / B7 of the car), auto brake speed notices;
+ * "atsassistmod:&lt;train protection&gt;": station premises, ATACS, R-ATS, Rn-ATS; "atsassistmod:eb": the
+ * emergency brake button, held until the train stands and the driver put the lever to EB.</li>
+ * <li>AUTOMATIC "atsassistmod:ato": ATO power / coast and its speed notices; "atsassistmod:tasc": TASC.</li>
+ * </ul>
+ * The original fixed notches of RTM's default table (B4, B5, B7, EB = -8, P5) are taken as ratios of each car's own
+ * table; speed notices and TASC ask for the deceleration they need once it passes the original start threshold.
+ * A hardware master controller (setControllerNotch) is the driver's lever.
+ */
 public class TrainController {
+    /** requests last a few ticks and are renewed every tick; they run out if this controller is dropped */
+    private static final int TTL = 5;
+    /** needed deceleration (m/s²) above which a speed notice starts to brake (the original table: B5 above 0.8) */
+    public static double noticeBrakeStart = 0.8D;
+    /** needed deceleration (m/s²) above which TASC starts to brake (the original table: B6 above 1.0) */
+    public static double tascBrakeStart = 1.0D;
+
+    static final String CH_ATC = "atsassistmod:atc", CH_EB = "atsassistmod:eb", CH_ATO = "atsassistmod:ato", CH_TASC = "atsassistmod:tasc";
+
     private final List<SpeedOrder> speedOrderList = new ArrayList<>();
     private final List<Integer> speedLimit = new ArrayList<>();
     private int maxSpeed = 0;
@@ -15,7 +44,6 @@ public class TrainController {
     private boolean ATO = false;
     private boolean acceleratorControlling = false;
     public final TASCController tascController = new TASCController();
-    private boolean brakingControlling = false;
 
     private TrainProtection tp;
 
@@ -25,13 +53,15 @@ public class TrainController {
 
     private final int savedEntityID;
 
-    private byte controllerNotchA = -1, controllerNotchB = 1;
-
-    private boolean controllerControl = false;
-
     private boolean emergencyBrake = false;
 
     private boolean manualDrive = false;
+
+    /** after a TASC stop the brake is held until the driver moves the lever (the original left the lever at B7) */
+    private int stopHoldLever = Integer.MIN_VALUE;
+
+    /** the channels requested last tick and their kind */
+    private final Map<String, Kind> requested = new HashMap<>();
 
     //null処理めんどいからこれとインスタンス比較で
     public static final TrainController NULL = new TrainController();
@@ -47,11 +77,15 @@ public class TrainController {
         this.setTrainProtection(TrainProtectionType.NONE);
     }
 
+    /** the emergency brake button: EB on "atsassistmod:eb" until the train stands and the lever is at EB */
     public void setEB() {
-        this.emergencyBrake = true;
         if (this.train != null) {
-            this.train.setNotch(-8);
+            this.emergencyBrake = true;
         }
+    }
+
+    public boolean isEmergencyBrake() {
+        return this.emergencyBrake;
     }
 
     public void setManualDrive(boolean manualDrive) {
@@ -62,18 +96,17 @@ public class TrainController {
         return this.manualDrive;
     }
 
+    /**
+     * a hardware master controller (P1..P5, B1..B7, -8 = EB of RTM's default layout): the driver's lever, so it sets
+     * the lever (EB = the car's EB notch, other notches within the car's range)
+     */
     public void setControllerNotch(byte notch) {
-        this.controllerControl = true;
-        if (notch > 0) {
-            this.controllerNotchA = notch;
-            this.controllerNotchB = 1;
-        } else if (notch < 0) {
-            this.controllerNotchA = 0;
-            this.controllerNotchB = notch;
-        } else {
-            this.controllerNotchA = 0;
-            this.controllerNotchB = 1;
+        if (this.train == null || !this.train.isControlCar()) {
+            return;
         }
+        int eb = TrainControl.emergencyNotch(this.train);
+        int lever = notch <= -8 ? eb : Math.max(eb, Math.min(TrainControl.powerSteps(this.train), notch));
+        this.train.setNotch(lever);
     }
 
     public int getSavedEntityID() {
@@ -159,195 +192,177 @@ public class TrainController {
         //時速 km/h
         float speedH = train.getSpeed() * 72f;
 
-        //ノッチ制御を一回のみ行うように
-        List<Integer> brakeNotch = new ArrayList<>();
-        List<Integer> acceleratorNotch = new ArrayList<>();
+        CarBrakes brakes = CarBrakes.of(this.train);
+        boolean automatic = this.ATO && !this.isManualDrive();
+        Map<String, Command> out = new HashMap<>();
+
+        // protection "atc": the strongest of the auto brake notices and the over speed brake (km/h/s, EB)
+        float atcKmhps = -1.0F;
+        boolean atcEb = false;
+        // automatic "ato": the strongest of the notices while ATO drives
+        float atoKmhps = -1.0F;
+        boolean atoEb = false;
 
         List<SpeedOrder> removeList = new ArrayList<>();
         //制限速度
-        this.speedOrderList.forEach(speedOrder -> {
+        for (SpeedOrder speedOrder : this.speedOrderList) {
             if (speedOrder.isEnable()) {
                 //制限速度区間に入った時
                 this.speedLimit.add(speedOrder.getTargetSpeed());
                 removeList.add(speedOrder);
             } else {
                 speedOrder.moveDistance(movedDistance);
-                //ATO有効時予告に基づきブレーキノッチ追加
-                if (speedOrder.isAutoBrake() || (this.ATO && !this.isManualDrive())) {
-                    brakeNotch.add(speedOrder.getNeedNotch(speedH));
+                //ATO有効時予告に基づきブレーキ
+                if (speedOrder.isAutoBrake() || automatic) {
+                    double need = speedOrder.getNeedDeceleration(speedH, noticeBrakeStart);
+                    if (!Double.isNaN(need)) {
+                        float kmhps = (float) (need * 3.6D);
+                        // the original table: EB above B7 of the default table (1.4 m/s²) -> above the car's B max
+                        boolean eb = kmhps > brakes.maxService();
+                        if (speedOrder.isAutoBrake()) {
+                            atcEb |= eb;
+                            atcKmhps = Math.max(atcKmhps, kmhps);
+                        } else {
+                            atoEb |= eb;
+                            atoKmhps = Math.max(atoKmhps, kmhps);
+                        }
+                    }
                 }
             }
-        });
+        }
 
         this.speedOrderList.removeAll(removeList);
 
         //スピードオーバー時
-        if (speedH > this.getSpeedLimit()) {
-            float overSpeed = speedH - this.getSpeedLimit();
-            //5km/h以上オーバーの時は-7段ブレーキを
-            if (overSpeed < 5f) {
-                brakeNotch.add(-4);
-            } else {
-                brakeNotch.add(-7);
+        boolean overSpeed = speedH > this.getSpeedLimit();
+        boolean wantAccelerate = this.acceleratorControlling;
+        if (overSpeed) {
+            //5km/h以上オーバーの時はB7 (5km/h未満はB4)
+            atcKmhps = Math.max(atcKmhps, brakes.ofRatio(speedH - this.getSpeedLimit() < 5f ? 4.0F / 7.0F : 1.0F));
+        } else if (automatic) {
+            //10km/h下回っていたら加速 制限時速より2km/h下まで加速で解除
+            if (!this.acceleratorControlling) {
+                if ((this.getATOSpeedLimit() - speedH) > 10 || speedH == 0) {
+                    wantAccelerate = true;
+                }
+            } else if (this.getATOSpeedLimit() - speedH < 2) {
+                wantAccelerate = false;
             }
-        } else {
-            //ATO有効時
-            if (this.ATO && !this.isManualDrive()) {
-                //10km/h下回っていたら加速 制限時速より2km/h下まで加速で解除
-                if (!this.acceleratorControlling) {
-                    if ((this.getATOSpeedLimit() - speedH) > 10) {
-                        acceleratorNotch.add(5);
-                    } else if (speedH == 0) {
-                        acceleratorNotch.add(5);
+        }
+        if (atcEb) {
+            out.put(CH_ATC, Command.emergency());
+        } else if (atcKmhps >= 0.0F) {
+            // a notice below the coasting resistance still cuts the power (the original "notch 0")
+            out.put(CH_ATC, atcKmhps > brakes.coast() ? Command.deceleration(atcKmhps) : Command.powerLimit(0.0F));
+        }
+
+        //TASC
+        boolean tascBrake = false;
+        this.tascController.changeTargetDistance(movedDistance);
+        if (this.stopHoldLever != Integer.MIN_VALUE && (this.train.getNotch() != this.stopHoldLever || this.ATO || this.tascController.isEnable())) {
+            this.stopHoldLever = Integer.MIN_VALUE; // the driver moved the lever (or a new ATO / TASC run)
+        }
+        if (this.tascController.isEnable()) {
+            if (this.tascController.isStopPosition()) {
+                // less than 1 m left: the highest service brake until the train stands, then TASC ends
+                this.tascController.setBraking(true);
+                this.ATO = false;
+                if (speedH <= 0F || this.isManualDrive()) {
+                    this.tascController.disable();
+                    if (!this.isManualDrive()) {
+                        this.stopHoldLever = this.train.getNotch();
                     }
-                } else if (this.getATOSpeedLimit() - speedH < 2) {
-                    acceleratorNotch.add(0);
+                } else {
+                    out.put(CH_TASC, Command.brake(1.0F));
+                    tascBrake = true;
+                }
+            } else {
+                double need = this.tascController.getNeedDeceleration(speedH, tascBrakeStart);
+                if (this.tascController.isBreaking()) {
+                    this.disableATO();
+                    if (!this.isManualDrive()) {
+                        float kmhps = (float) (need * 3.6D);
+                        out.put(CH_TASC, kmhps > brakes.maxService() ? Command.emergency()
+                                : kmhps > brakes.coast() ? Command.deceleration(kmhps) : Command.coast());
+                        tascBrake = true;
+                    }
                 }
             }
         }
-
-
-        //TASC
-        this.tascController.changeTargetDistance(movedDistance);
-        if (this.tascController.isEnable()) {
-            int needNotch = this.tascController.getNeedNotch(speedH);
-            if (this.tascController.isBreaking()) {
-                this.disableATO();
-                if (!this.isManualDrive()) {
-                    brakeNotch.add(needNotch);
-                }
-            }
+        if (this.stopHoldLever != Integer.MIN_VALUE) {
+            out.put(CH_TASC, Command.brake(1.0F));
+            tascBrake = true;
         }
 
         //保安装置全処理
         this.tp.onTick(train, movedDistance);
-        int notch = this.tp.getNotch(speedH);
-        brakeNotch.add(notch);
+        int tpNotch = this.tp.getNotch(speedH);
+        Command tpCommand = notchCommand(tpNotch);
+        String tpChannel = "atsassistmod:" + this.tp.getType().name().toLowerCase(Locale.ROOT);
+        if (tpCommand != null) {
+            out.put(tpChannel, tpCommand);
+        }
 
+        //非常ブレーキ: held until the train stands and the driver put the lever to EB
         if (this.emergencyBrake) {
-            int notchLevel = this.train.getNotch();
-            if (notchLevel != -8) {
+            if (speedH <= 0F && this.train.getNotch() <= TrainControl.emergencyNotch(this.train)) {
                 this.emergencyBrake = false;
-                this.brakingControlling = false;
             } else {
-                return;
+                out.put(CH_EB, Command.emergency());
             }
         }
 
-        //ノッチ制御最終処理
-
-        //最大ブレーキ(値は小さい)のを計算
-        int minBrakeNotch = brakeNotch.stream().mapToInt(v -> v).min().orElse(1);
-
-        //ControllerNotch マジもんのコントローラー用
-        if (this.train.getFirstPassenger() == null) {
-            this.controllerNotchA = -1;
-            this.controllerNotchB = 1;
-            if (this.controllerControl) {
-                this.controllerControl = false;
-                this.brakingControlling = false;
-//                this.acceleratorControlling = false;
-            }
-        } else {
-            if (this.controllerControl) {
-                minBrakeNotch = Math.min(minBrakeNotch, this.controllerNotchB);
-            }
-        }
-
-
-        //0以上はブレーキ指定なし アクセル許可
-        if (minBrakeNotch > 0) {
-            //最大アクセルを計算
-            int maxAcceleratorNotch = acceleratorNotch.stream().mapToInt(v -> v).max().orElse(-1);
-
-            if (this.train.getFirstPassenger() != null) {
-                if (this.controllerControl) {
-                    maxAcceleratorNotch = Math.max(maxAcceleratorNotch, this.controllerNotchA);
-                }
-            }
-
-            if (maxAcceleratorNotch < 0) {
-                if (this.brakingControlling) {
-                    this.brakingControlling = false;
-                    this.train.setNotch(0);
-                }
-            } else if (maxAcceleratorNotch == 0) {
-                this.brakingControlling = false;
-                //明示的Notch0
-                if (!this.controllerControl || this.controllerNotchA != 0) {
-                    this.acceleratorControlling = false;
-                }
-
-                this.train.setNotch(0);
+        // ATO: power up to the target speed, coast, or the notices' brake; no power while anything brakes
+        boolean anyBrake = out.containsKey(CH_ATC) || tpCommand != null || this.emergencyBrake || tascBrake || atoKmhps >= 0.0F;
+        this.acceleratorControlling = !anyBrake && automatic && wantAccelerate;
+        if (automatic && !this.tascController.isBreaking()) {
+            if (atoEb) {
+                out.put(CH_ATO, Command.emergency());
+            } else if (atoKmhps >= 0.0F) {
+                out.put(CH_ATO, atoKmhps > brakes.coast() ? Command.deceleration(atoKmhps) : Command.coast());
             } else {
-                this.brakingControlling = false;
-                this.acceleratorControlling = true;
-                this.train.setNotch(maxAcceleratorNotch);
-            }
-        } else if (minBrakeNotch == 0) {
-            if (this.tascController.isEnable()) {
-                if (this.tascController.isStopPosition()) {
-//                    train.setNotch(-6);
-                    this.brakingControlling = false;
-                    this.ATO = false;
-                    if (speedH <= 0F) {
-                        this.tascController.disable();
-                        if (!this.isManualDrive()) {
-                            return;
-                        }
-                    }
-//                } else if (speedH < 1) {
-//                    train.setNotch(-5);
-//                    this.brakingControlling = false;
-//                    this.ATO = false;
-//                    this.tascController.setBraking(false);
-//                    if (speedH <= 0F) {
-//                        this.tascController.disable();
-//                    }
-//                    return;
-                }
-            }
-
-            this.acceleratorControlling = false;
-            //明示的Notch0
-            this.brakingControlling = false;
-            this.train.setNotch(0);
-        } else {
-            this.acceleratorControlling = false;
-            if (this.tascController.isEnable()) {
-                if (this.tascController.isStopPosition()) {
-//                    train.setNotch(-6);
-                    this.brakingControlling = false;
-                    this.ATO = false;
-                    if (speedH <= 0F) {
-                        this.tascController.disable();
-                        if (!this.isManualDrive()) {
-                            return;
-                        }
-                    }
-//                } else if (speedH < 1) {
-//                    train.setNotch(-5);
-//                    this.brakingControlling = false;
-//                    this.ATO = false;
-//                    this.tascController.setBraking(false);
-//                    if (speedH <= 0F) {
-//                        this.tascController.disable();
-//                    }
-//                    return;
-                }
-            }
-            this.brakingControlling = true;
-            this.train.setNotch(minBrakeNotch);
-        }
-
-        if (this.tascController.isEnable()) {
-            if (this.tascController.isStopPosition()) {
-                this.ATO = false;
-                if (this.isManualDrive()) {
-                    this.tascController.disable();
-                }
+                out.put(CH_ATO, this.acceleratorControlling ? Command.power(1.0F) : Command.coast());
             }
         }
+
+        this.send(out, tpChannel);
+    }
+
+    /** an ATSAssistMod notch of RTM's default table as a protection command: -8 = EB, -k = k / 7 of the car's B max */
+    static Command notchCommand(int notch) {
+        if (notch >= 1) {
+            return null;
+        }
+        if (notch <= -8) {
+            return Command.emergency();
+        }
+        return notch == 0 ? Command.powerLimit(0.0F) : Command.brake(-notch / 7.0F);
+    }
+
+    private void send(Map<String, Command> out, String tpChannel) {
+        for (Map.Entry<String, Command> e : out.entrySet()) {
+            String id = e.getKey();
+            Kind kind = CH_ATO.equals(id) || CH_TASC.equals(id) ? Kind.AUTOMATIC : Kind.PROTECTION;
+            TrainControl.request(this.train, id, kind, e.getValue(), TTL);
+            this.requested.put(id, kind);
+        }
+        this.requested.keySet().removeIf(id -> {
+            if (out.containsKey(id)) {
+                return false;
+            }
+            TrainControl.release(this.train, id);
+            return true;
+        });
+    }
+
+    /** releases every request of this controller (the formation is no longer tracked) */
+    public void releaseAll() {
+        if (this.train != null) {
+            for (String id : this.requested.keySet()) {
+                TrainControl.release(this.train, id);
+            }
+        }
+        this.requested.clear();
     }
 
     private double getMovedDistance() {

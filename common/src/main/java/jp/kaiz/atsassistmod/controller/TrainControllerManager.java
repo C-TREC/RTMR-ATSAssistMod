@@ -63,7 +63,10 @@ public class TrainControllerManager {
         });
         delList.forEach(aLong -> {
             ATSAssistCore.NETWORK_WRAPPER.sendToAll(new PacketTrainControllerToClient(aLong));
-            trackingTrainMap.remove(aLong);
+            TrainController removed = trackingTrainMap.remove(aLong);
+            if (removed != null) {
+                removed.releaseAll(); // port (RTMR TrainControl): its requests end with it
+            }
         });
     }
 }

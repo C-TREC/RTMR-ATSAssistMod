@@ -34,6 +34,6 @@
     "java": ">=17",
     "fabric-api": "*",
     "architectury": ">=9.2.14",
-    "rtm": ">=0.3.5-beta"
+    "rtm": ">=0.3.6-beta"
   }
 }

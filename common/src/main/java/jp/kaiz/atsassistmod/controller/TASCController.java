@@ -48,44 +48,21 @@ public class TASCController {
         return this.stopDistance < 1.0D;
     }
 
-    public int getNeedNotch(float nowSpeedH) {
+    /**
+     * port (RTMR TrainControl, user decision 2026-12-10): the deceleration (m/s²) needed to stop at the stop position,
+     * NaN while TASC does not brake. As before the brake starts only once the needed deceleration passes {@code start}
+     * (the original table began at B6 above 1.0 m/s²); from then on TASC asks for exactly the needed deceleration
+     * instead of switching between B4 and EB. The stop position itself (less than 1 m left) is handled by the caller.
+     */
+    public double getNeedDeceleration(float nowSpeedH, double start) {
         double deceleration = this.getReqDeceleration(nowSpeedH);
-
-        if (this.isStopPosition()) {
+        if (!this.breaking) {
+            if (!(deceleration > start)) {
+                return Double.NaN;
+            }
             this.breaking = true;
-            return deceleration <= 0 ? -7 : 5;
         }
-
-        if (deceleration > 4) {
-            this.breaking = true;
-            return -8;
-        } else if (deceleration > 1.4) {
-            this.breaking = true;
-            return -8;
-        } else if (deceleration > 1.2) {
-            this.breaking = true;
-            return -7;
-        } else if (deceleration > 1) {
-            this.breaking = true;
-            return -6;
-        } else if (deceleration > 0.8 && this.breaking) {
-            return -5;
-        } else if (deceleration > 0.6 && this.breaking) {
-            return -4;
-//		} else if (deceleration > 0.4 && this.breaking) {
-//			return -3;
-//		} else if (deceleration > 0.2 && this.breaking) {
-//			return -2;
-//		} else if (deceleration > 0.08 && this.breaking) {
-//			return -1;
-        } else if (deceleration >= 0 && this.breaking) {
-            this.breaking = false;
-            return 1;
-        } else if (this.breaking) {
-            return -6;
-        } else {
-            return 0;
-        }
+        return deceleration > 0.0D ? deceleration : 0.0D;
     }
 
     private double getReqDeceleration(float nowSpeedH) {

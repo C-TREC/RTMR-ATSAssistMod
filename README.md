@@ -10,7 +10,7 @@ ATSAssistMod 可以在 RTM 的路線上設置地上子，構成 ATC、TASC、ATO
 
 ### 需求
 
-Minecraft 1.20.1，並安裝 RealTrainMod:Reborn 0.3.5-beta 以上與 Architectury API 9.2.14 以上。Fabric 版需要 Fabric Loader 0.15.11 以上與 Fabric API 0.92.3+1.20.1；Forge 版需要 Forge 47。伺服器與用戶端都要安裝。
+Minecraft 1.20.1，並安裝 RealTrainMod:Reborn 0.3.6-beta 以上與 Architectury API 9.2.14 以上。Fabric 版需要 Fabric Loader 0.15.11 以上與 Fabric API 0.92.3+1.20.1；Forge 版需要 Forge 47。伺服器與用戶端都要安裝。
 
 ### 下載與安裝
 
@@ -20,11 +20,13 @@ Minecraft 1.20.1，並安裝 RealTrainMod:Reborn 0.3.5-beta 以上與 Architectu
 
 ### 與原作的差異
 
-除了配合 Minecraft 1.20.1 與 RTMR 所必需的修改，遊戲行為沒有變更。主要差異如下：登錄名稱改為小寫（`atsassistmod:groundunit` 等）；封包改在伺服器主執行緒處理；比較器讀不到方塊實體時回傳 0，而不是讓遊戲崩潰；IFTTT 的 SetBlock 遇到沒有對應方塊的舊數字 ID 時不放置方塊。原作中任何玩家都能透過封包設置地上子、IFTTT 的 JavaScript 在伺服器執行等行為維持不變，請只在信任的伺服器上使用。
+除了配合 Minecraft 1.20.1 與 RTMR 所必需的修改，以及下面說明的列車控制方式，遊戲行為沒有變更。主要差異如下：登錄名稱改為小寫（`atsassistmod:groundunit` 等）；封包改在伺服器主執行緒處理；比較器讀不到方塊實體時回傳 0，而不是讓遊戲崩潰；IFTTT 的 SetBlock 遇到沒有對應方塊的舊數字 ID 時不放置方塊。原作中任何玩家都能透過封包設置地上子、IFTTT 的 JavaScript 在伺服器執行等行為維持不變，請只在信任的伺服器上使用。
+
+ATC、TASC、ATO 與列車保安裝置不再直接扳動司機的把手，而是透過 RealTrainMod:Reborn 的列車自動控制通道下達指令，由 RTMR 與把手合併：保安裝置與緊急煞車按鈕走保護通道，ATO 與 TASC 走自動運轉通道。原作固定使用 RTM 預設段位表的段位（B4、B7、P5 等），現在改依各車自己的段位表換算，段數不同的列車也能正確制動。速度預告與 TASC 在所需減速度超過與原作相同的門檻後開始制動，之後依所需減速度直接下指令，不再在 B4 到 EB 之間切換。TASC 停車後會保持制動，直到司機扳動把手；緊急煞車按鈕會保持到列車停止且司機把把手扳到緊急煞車段為止。實體主控器視為司機的把手。
 
 ### 建置
 
-需要 JDK 17。先取得 [RealTrainMod:Reborn](https://github.com/C-TREC/RealTrainMod-Reborn) 的 `v0.3.5-beta-hotfix1` 標籤並以 `./gradlew build` 建置，放在本專案旁邊的 `RealTrainMod-Reborn` 資料夾；放在其他位置時，請在 `local.properties` 寫入 `rtm_dir=<路徑>`。接著執行 `./gradlew build`，jar 會輸出到 `fabric/build/libs` 與 `forge/build/libs`。
+需要 JDK 17。先取得 [RealTrainMod:Reborn](https://github.com/C-TREC/RealTrainMod-Reborn) 的 `v0.3.6-beta` 標籤並以 `./gradlew build` 建置，放在本專案旁邊的 `RealTrainMod-Reborn` 資料夾；放在其他位置時，請在 `local.properties` 寫入 `rtm_dir=<路徑>`。接著執行 `./gradlew build`，jar 會輸出到 `fabric/build/libs` 與 `forge/build/libs`。
 
 ### 授權
 
@@ -38,7 +40,7 @@ ATSAssistMod は RTM の線路に地上子を設置し、ATC、TASC、ATO、保�
 
 ### 動作環境
 
-Minecraft 1.20.1 に、RealTrainMod:Reborn 0.3.5-beta 以降と Architectury API 9.2.14 以降が必要です。Fabric 版は Fabric Loader 0.15.11 以降と Fabric API 0.92.3+1.20.1、Forge 版は Forge 47 が必要です。サーバーとクライアントの両方に導入してください。
+Minecraft 1.20.1 に、RealTrainMod:Reborn 0.3.6-beta 以降と Architectury API 9.2.14 以降が必要です。Fabric 版は Fabric Loader 0.15.11 以降と Fabric API 0.92.3+1.20.1、Forge 版は Forge 47 が必要です。サーバーとクライアントの両方に導入してください。
 
 ### ダウンロードと導入
 
@@ -48,11 +50,13 @@ Minecraft 1.20.1 に、RealTrainMod:Reborn 0.3.5-beta 以降と Architectury API
 
 ### 原作との違い
 
-Minecraft 1.20.1 と RTMR に合わせるために必要な変更以外、ゲームの動作は変えていません。主な違いは次のとおりです。登録名は小文字になりました（`atsassistmod:groundunit` など）。パケットはサーバーのメインスレッドで処理します。コンパレーターがブロックエンティティを読めない場合はクラッシュせず 0 を返します。IFTTT の SetBlock は、対応するブロックがない古い数値 ID ではブロックを置きません。どのプレイヤーでもパケットで地上子を設定できること、IFTTT の JavaScript がサーバーで実行されることは原作のままです。信頼できるサーバーでのみ使用してください。
+Minecraft 1.20.1 と RTMR に合わせるために必要な変更と、後述する列車の制御方法以外、ゲームの動作は変えていません。主な違いは次のとおりです。登録名は小文字になりました（`atsassistmod:groundunit` など）。パケットはサーバーのメインスレッドで処理します。コンパレーターがブロックエンティティを読めない場合はクラッシュせず 0 を返します。IFTTT の SetBlock は、対応するブロックがない古い数値 ID ではブロックを置きません。どのプレイヤーでもパケットで地上子を設定できること、IFTTT の JavaScript がサーバーで実行されることは原作のままです。信頼できるサーバーでのみ使用してください。
+
+ATC、TASC、ATO、列車保安装置は運転士のマスコンを直接動かさず、RealTrainMod:Reborn の列車自動制御チャンネルで指令を出し、RTMR がマスコンとまとめます。保安装置と非常ブレーキボタンは保護チャンネル、ATO と TASC は自動運転チャンネルを使います。原作は RTM の既定ノッチ表のノッチ（B4、B7、P5 など）を固定で使っていましたが、各車両自身のノッチ表で換算するようにしたので、段数の異なる列車でも正しくブレーキが掛かります。速度予告と TASC は、必要な減速度が原作と同じしきい値を超えるとブレーキを掛け始め、以後は B4～EB を切り替えるのではなく必要な減速度をそのまま指令します。TASC で停車した後は、運転士がマスコンを動かすまでブレーキを保持します。非常ブレーキボタンは、列車が停止して運転士がマスコンを非常ブレーキに入れるまで保持されます。実物の主幹制御器はマスコンとして扱います。
 
 ### ビルド
 
-JDK 17 が必要です。まず [RealTrainMod:Reborn](https://github.com/C-TREC/RealTrainMod-Reborn) のタグ `v0.3.5-beta-hotfix1` を取得して `./gradlew build` でビルドし、本プロジェクトと同じ階層の `RealTrainMod-Reborn` フォルダーに置いてください。別の場所に置く場合は `local.properties` に `rtm_dir=<パス>` を書きます。その後 `./gradlew build` を実行すると、jar が `fabric/build/libs` と `forge/build/libs` に出力されます。
+JDK 17 が必要です。まず [RealTrainMod:Reborn](https://github.com/C-TREC/RealTrainMod-Reborn) のタグ `v0.3.6-beta` を取得して `./gradlew build` でビルドし、本プロジェクトと同じ階層の `RealTrainMod-Reborn` フォルダーに置いてください。別の場所に置く場合は `local.properties` に `rtm_dir=<パス>` を書きます。その後 `./gradlew build` を実行すると、jar が `fabric/build/libs` と `forge/build/libs` に出力されます。
 
 ### ライセンス
 
@@ -66,7 +70,7 @@ ATSAssistMod places ground units on RTM lines to build ATC, TASC, ATO and train 
 
 ### Requirements
 
-Minecraft 1.20.1 with RealTrainMod:Reborn 0.3.5-beta or later and Architectury API 9.2.14 or later. The Fabric build needs Fabric Loader 0.15.11 or later and Fabric API 0.92.3+1.20.1; the Forge build needs Forge 47. Install it on both the server and the client.
+Minecraft 1.20.1 with RealTrainMod:Reborn 0.3.6-beta or later and Architectury API 9.2.14 or later. The Fabric build needs Fabric Loader 0.15.11 or later and Fabric API 0.92.3+1.20.1; the Forge build needs Forge 47. Install it on both the server and the client.
 
 ### Download and installation
 
@@ -76,11 +80,13 @@ When RealTrainMod:Reborn opens an old 1.7.10 or 1.12.2 world, its converter keep
 
 ### Differences from the original
 
-Apart from the changes Minecraft 1.20.1 and RTMR require, gameplay is unchanged. Registry names are now lower case (`atsassistmod:groundunit` and so on), packets are handled on the server thread, a comparator that cannot read the block entity returns 0 instead of crashing the game, and the IFTTT SetBlock action does not place anything for an old numeric ID that has no matching block. As in the original, any player can configure ground units through the packet and IFTTT JavaScript runs on the server, so use the mod only on servers you trust.
+Apart from the changes Minecraft 1.20.1 and RTMR require and the way trains are controlled, described below, gameplay is unchanged. Registry names are now lower case (`atsassistmod:groundunit` and so on), packets are handled on the server thread, a comparator that cannot read the block entity returns 0 instead of crashing the game, and the IFTTT SetBlock action does not place anything for an old numeric ID that has no matching block. As in the original, any player can configure ground units through the packet and IFTTT JavaScript runs on the server, so use the mod only on servers you trust.
+
+ATC, TASC, ATO and the train protection systems no longer move the driver's lever. They send commands on RealTrainMod:Reborn's train control channels, and RTMR combines them with the lever: the train protection systems and the emergency brake button use protection channels, ATO and TASC use automatic channels. The original used fixed notches of RTM's default notch table (B4, B7, P5 and so on); these are now converted on each car's own table, so trains with a different number of notches brake correctly. Speed notices and TASC start braking once the needed deceleration passes the same threshold as in the original, and from then on ask for exactly that deceleration instead of switching between B4 and EB. After a TASC stop the brake is held until the driver moves the lever, and the emergency brake button holds until the train has stopped and the driver has moved the lever to the emergency notch. A hardware master controller acts as the driver's lever.
 
 ### Building
 
-JDK 17 is required. Check out [RealTrainMod:Reborn](https://github.com/C-TREC/RealTrainMod-Reborn) at tag `v0.3.5-beta-hotfix1`, build it with `./gradlew build` and place it in a `RealTrainMod-Reborn` folder next to this project, or set `rtm_dir=<path>` in `local.properties`. Then run `./gradlew build`; the jars are written to `fabric/build/libs` and `forge/build/libs`.
+JDK 17 is required. Check out [RealTrainMod:Reborn](https://github.com/C-TREC/RealTrainMod-Reborn) at tag `v0.3.6-beta`, build it with `./gradlew build` and place it in a `RealTrainMod-Reborn` folder next to this project, or set `rtm_dir=<path>` in `local.properties`. Then run `./gradlew build`; the jars are written to `fabric/build/libs` and `forge/build/libs`.
 
 ### License
 

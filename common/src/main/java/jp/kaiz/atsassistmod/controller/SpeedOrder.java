@@ -41,31 +41,21 @@ public class SpeedOrder {
         return autoBrake;
     }
 
-    public int getNeedNotch(float nowSpeedH) {
+    /**
+     * port (RTMR TrainControl, user decision 2026-12-10): the deceleration (m/s²) this notice asks for now, NaN while it
+     * does not brake. As before the brake starts only once the needed deceleration passes {@code start} (the original
+     * table began at B5 above 0.8 m/s²); from then on the notice asks for exactly the needed deceleration (0: coast)
+     * instead of picking B4..EB from a table.
+     */
+    public double getNeedDeceleration(float nowSpeedH, double start) {
         double deceleration = this.getReqDeceleration(nowSpeedH);
-
-        if (deceleration > 4) {
+        if (!this.breaking) {
+            if (!(deceleration > start)) {
+                return Double.NaN;
+            }
             this.breaking = true;
-            return -8;
-        } else if (deceleration > 1.4) {
-            this.breaking = true;
-            return -8;
-        } else if (deceleration > 1.2) {
-            this.breaking = true;
-            return -7;
-        } else if (deceleration > 1) {
-            this.breaking = true;
-            return -6;
-        } else if (deceleration > 0.8) {
-            this.breaking = true;
-            return -5;
-        } else if (deceleration > 0.6 && this.breaking) {
-            return -4;
-        } else if (this.breaking) {
-            return 0;
-        } else {
-            return 1;
         }
+        return deceleration > 0.0D ? deceleration : 0.0D;
     }
 
     private double getReqDeceleration(float nowSpeedH) {

@@ -38,6 +38,6 @@ side = "BOTH"
 [[dependencies.atsassistmod]]
 modId = "rtm"
 mandatory = true
-versionRange = "[0.3.5-beta,)"
+versionRange = "[0.3.6-beta,)"
 ordering = "AFTER"
 side = "BOTH"
