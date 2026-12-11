@@ -32,6 +32,7 @@ import java.util.Map;
  * ({@link AtoGovernor}) instead of switching between full power and coasting; a brake that is no longer needed is
  * eased to the lowest step instead of being released to coasting (no brake release sound on the way down; it is
  * released when the speed notice is met or the train stands); TASC stops and holds with B5 (the original B7).
+ * User decision 2026-12-12: these brakes do not jump between two car notches ({@link BrakeSmoother}).
  */
 public class TrainController {
     /** requests last a few ticks and are renewed every tick; they run out if this controller is dropped */
@@ -42,6 +43,12 @@ public class TrainController {
     public static double tascBrakeStart = 1.0D;
     /** the brake of the TASC stop and of the hold after it: B5 of RTM's default table (the original B7) */
     static final float TASC_STOP_BRAKE = 5.0F / 7.0F;
+    /**
+     * TASC brakes with need + k (need - the stop brake's deceleration), so that the needed deceleration converges to the
+     * stop brake's (d need / dt = -k v / d (need - stop brake)) and the stop brake, taken for the last metre, stops the
+     * train on the stop position (user decision 2026-12-12)
+     */
+    static final float TASC_CONVERGE = 1.0F;
     /** the lowest brake step (any ratio above 0 is at least one step) */
     static final float MIN_BRAKE = 1.0E-3F;
 
@@ -56,6 +63,10 @@ public class TrainController {
     /** the train's tick the governor last ran on (onUpdate runs at the start and at the end of each server tick) */
     private int governorTick = Integer.MIN_VALUE;
     private Command atoCommand = Command.coast();
+    /** the governor's brake (km/h/s), NaN while it does not brake */
+    private float atoBrake = Float.NaN;
+    /** the brakes of the channels without jumping between two car notches (user decision 2026-12-12) */
+    private final BrakeSmoother atcBrake = new BrakeSmoother(), tascBrakeSmoother = new BrakeSmoother(), atoBrakeSmoother = new BrakeSmoother();
     public final TASCController tascController = new TASCController();
 
     private TrainProtection tp;
@@ -262,7 +273,7 @@ public class TrainController {
             out.put(CH_ATC, Command.emergency());
         } else if (atcKmhps > 0.0F) {
             // a notice that still asks for less than the coasting resistance keeps the lowest brake step
-            out.put(CH_ATC, brakeAtLeast(atcKmhps, brakes));
+            out.put(CH_ATC, this.atcBrake.brake(this.train, brakes, atcKmhps));
         } else if (atcKmhps == 0.0F) {
             // the notice is met (below its target - 2 km/h): no brake, the power stays cut (the original "notch 0")
             out.put(CH_ATC, Command.powerLimit(0.0F));
@@ -294,7 +305,9 @@ public class TrainController {
                     this.disableATO();
                     if (!this.isManualDrive()) {
                         float kmhps = (float) (need * 3.6D);
-                        out.put(CH_TASC, kmhps > brakes.maxService() ? Command.emergency() : brakeAtLeast(kmhps, brakes));
+                        float stop = tascStopDeceleration(this.train, brakes);
+                        float command = Math.max(0.0F, kmhps + TASC_CONVERGE * (kmhps - stop));
+                        out.put(CH_TASC, kmhps > brakes.maxService() ? Command.emergency() : this.tascBrakeSmoother.brake(this.train, brakes, command));
                         tascBrake = true;
                     }
                 }
@@ -335,26 +348,46 @@ public class TrainController {
                 float target = Math.min(this.getATOSpeedLimit(), noticeTarget) - 1.0F;
                 AtoGovernor.Output o = this.governor.update(Math.abs(speedH), target, TrainControl.powerRatio(this.train),
                         appliedBrake, !anyBrake, new CarTraction(this.train, brakes));
-                this.atoCommand = o.brake() ? brakeAtLeast(o.value(), brakes) : o.value() > 0.0F ? Command.power(o.value()) : Command.coast();
+                this.atoBrake = o.brake() ? o.value() : Float.NaN;
+                this.atoCommand = o.value() > 0.0F ? Command.power(o.value()) : Command.coast();
             }
             if (atoEb) {
                 out.put(CH_ATO, Command.emergency());
             } else if (atoKmhps > 0.0F) {
-                out.put(CH_ATO, brakeAtLeast(atoKmhps, brakes));
+                out.put(CH_ATO, this.atoBrakeSmoother.brake(this.train, brakes, atoKmhps));
+            } else if (anyBrake) {
+                out.put(CH_ATO, Command.coast());
+            } else if (!Float.isNaN(this.atoBrake)) {
+                out.put(CH_ATO, this.atoBrakeSmoother.brake(this.train, brakes, this.atoBrake));
             } else {
-                out.put(CH_ATO, anyBrake ? Command.coast() : this.atoCommand);
+                out.put(CH_ATO, this.atoCommand);
             }
         } else {
             this.governorTick = Integer.MIN_VALUE;
             this.governor.reset();
         }
 
+        // a channel that no longer uses its fine brake starts again from the needed notch next time
+        if (!isSmoothed(out.get(CH_ATC))) this.atcBrake.reset();
+        if (!isSmoothed(out.get(CH_TASC))) this.tascBrakeSmoother.reset();
+        if (!isSmoothed(out.get(CH_ATO))) this.atoBrakeSmoother.reset();
+
         this.send(out, tpChannel);
     }
 
-    /** a service brake of {@code kmhps}, at least the lowest brake step (never released to coasting) */
-    static Command brakeAtLeast(float kmhps, CarBrakes brakes) {
-        return kmhps > brakes.coast() * 1.01F + 0.001F ? Command.deceleration(kmhps) : Command.brake(MIN_BRAKE);
+    /** the deceleration (km/h/s) of the TASC stop brake as RealTrainMod:Reborn applies it (B5, rounded to the steps) */
+    static float tascStopDeceleration(EntityTrainBase train, CarBrakes brakes) {
+        float ratio = TASC_STOP_BRAKE;
+        if (!TrainControl.isStepless(train)) {
+            int steps = Math.max(1, TrainControl.autoSteps(train)[1] - 1);
+            ratio = (float) Math.max(1, Math.round(ratio * steps)) / steps;
+        }
+        return brakes.ofRatio(ratio);
+    }
+
+    /** a service brake ratio below the TASC stop brake / the EB: one of the smoothed brakes (or the TASC stop brake) */
+    private static boolean isSmoothed(Command c) {
+        return c != null && c.type() == Command.Type.BRAKE_RATIO;
     }
 
     /** the car's traction table for the ATO governor (RTM's accelerateions / maxSpeed; a pack script: the table too) */
@@ -433,6 +466,48 @@ public class TrainController {
             }
         }
         this.requested.clear();
+    }
+
+    /**
+     * port (user decision 2026-12-12): {how far the formation moved this tick after {@code car}'s box first touched
+     * {@code detect}, how far it moved this tick} (horizontal, as the TASC distance is counted). A ground unit sees the
+     * train only after it moved (block entities tick after entities) and this tick's movement is still taken off the
+     * TASC distance at the end of the server tick: a TASC distance counted from the touch is base - passed + moved.
+     * {0, 0} before this controller has a position.
+     */
+    public double[] passedThisTick(EntityTrainBase car, net.minecraft.world.phys.AABB detect) {
+        if (this.train == null || this.coordinates == null) {
+            return new double[]{0.0D, 0.0D};
+        }
+        double dx = this.train.getX() - this.coordinates[0], dy = this.train.getY() - this.coordinates[1], dz = this.train.getZ() - this.coordinates[2];
+        double moved = Math.sqrt(dx * dx + dz * dz);
+        if (moved < 1.0E-6D) {
+            return new double[]{0.0D, 0.0D};
+        }
+        net.minecraft.world.phys.AABB now = car.getBoundingBox();
+        net.minecraft.world.phys.AABB old = now.move(-dx, -dy, -dz);
+        if (old.intersects(detect)) {
+            return new double[]{moved, moved}; // touching since before this tick: counted from its start
+        }
+        // the earliest fraction of this tick's movement at which the box touches (slab method)
+        double enter = 0.0D, exit = 1.0D;
+        double[][] axes = {{old.minX, old.maxX, detect.minX, detect.maxX, dx}, {old.minY, old.maxY, detect.minY, detect.maxY, dy},
+                {old.minZ, old.maxZ, detect.minZ, detect.maxZ, dz}};
+        for (double[] a : axes) {
+            if (Math.abs(a[4]) < 1.0E-9D) {
+                if (a[1] <= a[2] || a[0] >= a[3]) {
+                    return new double[]{0.0D, moved};
+                }
+            } else {
+                double t1 = (a[2] - a[1]) / a[4], t2 = (a[3] - a[0]) / a[4];
+                enter = Math.max(enter, Math.min(t1, t2));
+                exit = Math.min(exit, Math.max(t1, t2));
+            }
+        }
+        if (enter > exit) {
+            return new double[]{0.0D, moved};
+        }
+        return new double[]{(1.0D - enter) * moved, moved};
     }
 
     private double getMovedDistance() {

@@ -68,6 +68,17 @@ public abstract class TileEntityGroundUnit extends TileEntityCustom {
     }
 
     /** 1.7.10 World#getEntitiesWithinAABB(EntityTrainBase.class, box) */
+    /**
+     * port (user decision 2026-12-12): a TASC distance counted from where the train touched this unit, not from where
+     * it was when the unit saw it (up to one tick of travel later, and that tick's travel is still taken off at the end
+     * of the server tick)
+     */
+    protected double fromTouch(EntityTrainBase train, double distance) {
+        double[] p = TrainControllerManager.getTrainController(train).passedThisTick(train,
+                new AABB(this.xCoord(), this.yCoord(), this.zCoord(), this.xCoord() + 1, this.yCoord() + 4, this.zCoord() + 1));
+        return distance - p[0] + p[1];
+    }
+
     protected List<EntityTrainBase> getTrains(double x0, double y0, double z0, double x1, double y1, double z1) {
         return this.level.getEntitiesOfClass(EntityTrainBase.class, new AABB(x0, y0, z0, x1, y1, z1));
     }
@@ -399,7 +410,7 @@ public abstract class TileEntityGroundUnit extends TileEntityCustom {
 
         @Override
         public void onTick(EntityTrainBase train) {
-            TrainControllerManager.getTrainController(train).tascController.enable(this.isUseTrainDistance() ? this.distance + 1.5d - train.getResourceState().getResourceSet().getConfig().trainDistance : this.distance + 1.5d);
+            TrainControllerManager.getTrainController(train).tascController.enable(this.fromTouch(train, this.isUseTrainDistance() ? this.distance + 1.5d - train.getResourceState().getResourceSet().getConfig().trainDistance : this.distance + 1.5d));
         }
 
         @Override
@@ -492,7 +503,7 @@ public abstract class TileEntityGroundUnit extends TileEntityCustom {
 
         @Override
         public void onTick(EntityTrainBase train) {
-            TrainControllerManager.getTrainController(train).tascController.setStopDistance(this.isUseTrainDistance() ? this.distance + 1.5d - train.getResourceState().getResourceSet().getConfig().trainDistance : this.distance + 1.5d);
+            TrainControllerManager.getTrainController(train).tascController.setStopDistance(this.fromTouch(train, this.isUseTrainDistance() ? this.distance + 1.5d - train.getResourceState().getResourceSet().getConfig().trainDistance : this.distance + 1.5d));
         }
 
         @Override

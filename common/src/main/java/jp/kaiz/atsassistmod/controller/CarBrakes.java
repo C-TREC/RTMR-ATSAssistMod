@@ -34,6 +34,34 @@ final class CarBrakes {
         return this.service > 0 ? Math.abs(this.dec[this.service]) * KMHPS : 0.0F;
     }
 
+    /** the highest service brake notch (B7 with the default table) */
+    int service() {
+        return this.service;
+    }
+
+    /**
+     * the service brake position (in notches, 0 .. service) giving {@code kmhps}, linear between the notches from the
+     * coasting resistance at 0, as RealTrainMod:Reborn maps a deceleration request (CarProfile#brakeOfDeceleration)
+     */
+    float position(float kmhps) {
+        if (!(kmhps > 0.0F) || this.service == 0) {
+            return 0.0F;
+        }
+        float want = kmhps / KMHPS;
+        float prev = Math.abs(this.dec[0]);
+        if (want <= prev) {
+            return 0.0F;
+        }
+        for (int k = 1; k <= this.service; ++k) {
+            float cur = Math.abs(this.dec[k]);
+            if (want <= cur) {
+                return cur > prev ? (k - 1) + (want - prev) / (cur - prev) : k;
+            }
+            prev = cur;
+        }
+        return this.service;
+    }
+
     /** the deceleration at {@code ratio} (0..1) of the highest service brake, linear between the notches */
     float ofRatio(float ratio) {
         if (this.service == 0) {
