@@ -111,7 +111,9 @@ public final class LegacyRestore {
             @SuppressWarnings("unchecked")
             ServerLevel level = server.getLevel((ResourceKey<Level>) job[0]);
             ChunkPos cp = (ChunkPos) job[1];
-            if (level == null || !level.hasChunk(cp.x, cp.z)) continue;
+            // getChunkNow, not hasChunk: hasChunk is already true while the chunk is still loading, and getChunk then
+            // made the server thread wait for it; a chunk that becomes loaded again queues its job again
+            if (level == null || level.getChunkSource().getChunkNow(cp.x, cp.z) == null) continue;
             try {
                 restoreOldFormat(level, level.getChunk(cp.x, cp.z));
             } catch (RuntimeException e) {

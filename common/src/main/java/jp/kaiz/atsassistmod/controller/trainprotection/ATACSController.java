@@ -150,11 +150,23 @@ public class ATACSController extends TrainProtection {
         if (core instanceof TileEntityLargeRailSwitchCore) {
             TileEntityLargeRailSwitchCore switchObj = (TileEntityLargeRailSwitchCore) core;
 
-            railMap = this.getNearestPoint(base, switchObj.getSwitch().getPoints()).getActiveRailMap(base.getLevel());
+            Point point = this.getNearestPoint(base, switchObj.getSwitch().getPoints());
+            RailPosition root = point.rpRoot;
+            // the active branch reads the redstone around the point (up to 2 blocks off): null while that is not loaded
+            if (!loaded(base.getLevel(), root.blockX - 2, root.blockZ - 2) || !loaded(base.getLevel(), root.blockX + 2, root.blockZ - 2)
+                    || !loaded(base.getLevel(), root.blockX - 2, root.blockZ + 2) || !loaded(base.getLevel(), root.blockX + 2, root.blockZ + 2)) {
+                return null;
+            }
+            railMap = point.getActiveRailMap(base.getLevel());
         } else {
             railMap = core.getRailMap(null);
         }
         return railMap;
+    }
+
+    /** the chunk of this block position is loaded (no load is caused, unlike a block read) */
+    private static boolean loaded(Level level, int x, int z) {
+        return level.getChunkSource().getChunkNow(x >> 4, z >> 4) != null;
     }
 
     public Point getNearestPoint(TileEntityLargeRailBase entity, Point[] points) {
@@ -183,6 +195,12 @@ public class ATACSController extends TrainProtection {
             if (railBase == null) {
                 return -1d;
             }
+            // a rail whose chunk is not loaded ends the search as clear, as the end of the track does: loading it here
+            // would make the server wait, and a chunk loaded that way does not tick, so its rails show no train
+            int[] sp = railBase.getStartPoint();
+            if (!loaded(railBase.getLevel(), sp[0], sp[2])) {
+                return -1d;
+            }
             _tempRail = railBase.getRailCore();
             if (_tempRail.isTrainOnRail()) {
                 EntityBogie bogie0 = this.train.getBogie(0);
@@ -204,6 +222,9 @@ public class ATACSController extends TrainProtection {
                 }
             }
             RailMap _tempMap = this.getNearRailMap(_tempRail, railBase);
+            if (_tempMap == null) {
+                return -1d; // the redstone input of a switch point is in a chunk not loaded (see above)
+            }
             _tempRailPosition = this.getFarRailPotion(_tempRailPosition, _tempMap);
             distance = distance + _tempMap.getLength();
         }
@@ -228,10 +249,12 @@ public class ATACSController extends TrainProtection {
     }
 
     private TileEntityLargeRailBase getNextRailBase(Level world, RailPosition railPosition) {
-        BlockEntity tile = world.getBlockEntity(new BlockPos(
-                Mth.floor(railPosition.posX + RailPosition.REVISION[railPosition.direction][0]),
-                railPosition.blockY,
-                Mth.floor(railPosition.posZ + RailPosition.REVISION[railPosition.direction][1])));
+        int x = Mth.floor(railPosition.posX + RailPosition.REVISION[railPosition.direction][0]);
+        int z = Mth.floor(railPosition.posZ + RailPosition.REVISION[railPosition.direction][1]);
+        if (!loaded(world, x, z)) {
+            return null; // not loaded: the search ends as clear (see getAnotherTrainDistance)
+        }
+        BlockEntity tile = world.getBlockEntity(new BlockPos(x, railPosition.blockY, z));
         return tile instanceof TileEntityLargeRailBase ? (TileEntityLargeRailBase) tile : null;
     }
 
