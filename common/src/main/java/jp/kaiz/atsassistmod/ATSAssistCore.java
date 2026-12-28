@@ -16,7 +16,7 @@ public class ATSAssistCore {
     //変更するとブロック消える
     /** the 1.7.10 mod id: network channel name ("atsassistmod:main"), GUI handler key, legacy registry prefix */
     public static final String MODID = "ATSAssistMod";
-    /** the Fabric mod id / 1.20.4 registry namespace (1.12.2 port: "atsassistmod") */
+    /** the mod id and registry namespace, the same as in the 1.12.2 version */
     public static final String DOMAIN = "atsassistmod";
 
     public static final String VERSION = "1.8.0-rc.2";
@@ -52,7 +52,7 @@ public class ATSAssistCore {
         proxy.init();
         new ATSAssistEventHandler().register();
 
-        // old worlds converted by the RTM port: ATSAssistMod blocks kept as placeholders are restored
+        // old worlds converted by RTM:Reborn: ATSAssistMod blocks kept as placeholders are restored
         LegacyRestore.init();
     }
 

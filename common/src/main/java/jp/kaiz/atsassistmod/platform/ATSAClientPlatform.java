@@ -18,7 +18,7 @@ public final class ATSAClientPlatform {
     }
 
     /**
-     * At the start of the client tick, before the RTM port consumes its keys there (Architectury CLIENT_PRE).
+     * At the start of the client tick, before RTM:Reborn consumes its keys there (Architectury CLIENT_PRE).
      * Fabric: a START_CLIENT_TICK phase before the default one; Forge: TickEvent.ClientTickEvent START, priority HIGH.
      */
     @ExpectPlatform

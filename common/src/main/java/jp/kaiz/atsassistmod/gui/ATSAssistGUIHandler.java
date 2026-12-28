@@ -58,7 +58,6 @@ public class ATSAssistGUIHandler implements IGuiHandler {
                     if (resourceState != null) {
                         DataMap dataMap = resourceState.dataMap;
                         if (dataMap != null) {
-//						dataMap.setString("test" + new Random().nextInt(), "test", 1);
                             return new GUIDataMapEditor((IResourceSelector<?>) tileEntity, dataMap);
                         }
                     }

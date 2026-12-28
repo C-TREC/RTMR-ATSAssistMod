@@ -12,7 +12,7 @@ import net.minecraft.world.level.storage.LevelResource;
 /**
  * 1.7.10 numeric block id + metadata (IFTTT "SetBlock", KaizWorldUtils.setBlock) to a 1.20.4 state.
  * <ul>
- *   <li>vanilla ids: the RTM port's {@link LegacyBlocks} (vanilla's own flattening of the id / meta);</li>
+ *   <li>vanilla ids: RTM:Reborn's {@link LegacyBlocks} (vanilla's own flattening of the id / meta);</li>
  *   <li>in a world converted from 1.7.10 / 1.12.2: the world's old id table (the RTM converter's record) gives the
  *       name of a modded id; RTM blocks map like the converter maps them, ATSAssistMod blocks to this mod's;</li>
  *   <li>an id the old table did not know: air (1.7.10 Block.getBlockById of an unused id);</li>

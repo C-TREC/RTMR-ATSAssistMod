@@ -33,7 +33,7 @@ public class ATSAssistEventHandlerClient {
         // RenderGameOverlayEvent.Pre(HOTBAR), lowest priority: drawn with the HUD (not with F1)
         // (Fabric: HudRenderCallback; Forge: see ATSAClientPlatformImpl in jp.kaiz.atsassistmod.platform.forge)
         ATSAClientPlatform.registerHud(this.guiRender::onRenderGui);
-        // the RTM port's platform event (Fabric: ClientEntityEvents.ENTITY_LOAD; Forge: the same point by mixin)
+        // RTM:Reborn's platform event (Fabric: ClientEntityEvents.ENTITY_LOAD; Forge: the same point by mixin)
         ClientEntityEvents.ENTITY_LOAD.register((entity, world) -> this.onEntityJoinWorld(entity));
         // TickEvent.ClientTickEvent without a phase check: start and end of the tick (Architectury CLIENT_PRE / POST =
         // Fabric START / END_CLIENT_TICK)

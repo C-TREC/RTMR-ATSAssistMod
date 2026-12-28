@@ -7,9 +7,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.server.level.ServerPlayer;
 
 /**
- * port: 1.7.10 ran these handlers on the network thread, racing the server tick (world edits, controller maps).
- * 1.20.4 asserts / breaks on off-thread world access, so the handler bodies run on the game thread of their side, in
- * arrival order, at the next task point (the start of the next tick at the latest).
+ * The world and the controller maps belong to the game thread, so the packet handler bodies run there, in arrival order,
+ * at the next task point (the start of the next tick at the latest).
  */
 final class PacketThreads {
     private PacketThreads() {

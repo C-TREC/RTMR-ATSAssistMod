@@ -9,7 +9,7 @@ import net.minecraft.world.level.block.Block;
 import java.util.Map;
 
 /**
- * 1.7.10 ItemBlockWithMetadata: the item damage (the RTM port keeps it in the stack's "Damage" tag, see
+ * 1.7.10 ItemBlockWithMetadata: the item damage (RTM:Reborn keeps it in the stack's "Damage" tag, see
  * {@link ItemUtil}) is the placed metadata; name key "tile.ATSAssistMod:&lt;block name&gt;.&lt;damage&gt;.name" as in the
  * 1.7.10 lang files.
  */

@@ -39,8 +39,7 @@ public class KaizUtils {
     }
 
     /**
-     * 1.7.10 streamed the audio into paulscode's SoundSystem as a positional source (linear attenuation over radius).
-     * port: paulscode does not exist in 1.20.4 (OpenAL through LWJGL 3); the audio is played without position.
+     * Plays the audio without position: x, y, z and radius are not used.
      */
     public static void playSound(AudioInputStream ais, float x, float y, float z, float radius) {
         playSound(ais);

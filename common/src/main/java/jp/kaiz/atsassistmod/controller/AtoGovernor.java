@@ -1,10 +1,8 @@
 package jp.kaiz.atsassistmod.controller;
 
 /**
- * port (RTMR TrainControl, user decisions 2026-12-11): ATO speed control on RealTrainMod:Reborn's fine power steps.
- * The original switched between the highest power notch (10 km/h below the target) and coasting (2 km/h below); this
- * holds the target with the power step that balances the running resistance, the way a driver keeps a little power
- * on to hold the speed.
+ * ATO speed control on RealTrainMod:Reborn's fine power steps: holds the target with the power step that balances the
+ * running resistance, the way a driver keeps a little power on to hold the speed.
  * <ul>
  * <li>Target: the ATO speed limit - 1 km/h (the caller passes it).</li>
  * <li>Running resistance: measured every tick as the acceleration minus the traction of the applied power (coasting

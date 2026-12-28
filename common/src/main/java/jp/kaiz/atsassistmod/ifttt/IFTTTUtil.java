@@ -15,7 +15,7 @@ import java.util.zip.GZIPOutputStream;
 public class IFTTTUtil {
     private final static Gson GSON = new GsonBuilder().serializeNulls().disableHtmlEscaping().create();
 
-    /** port: classes resolved with this mod's class loader (Fabric's Knot) whatever thread runs it */
+    /** classes are resolved with this mod's class loader (Fabric's Knot) whatever thread runs it */
     private static ObjectMapper newMapper() {
         ObjectMapper objectMapper = new ObjectMapper();
         objectMapper.setTypeFactory(com.fasterxml.jackson.databind.type.TypeFactory.defaultInstance().withClassLoader(IFTTTUtil.class.getClassLoader()));
@@ -79,7 +79,7 @@ public class IFTTTUtil {
 
     private static IFTTTContainer convertClass(byte[] bytes) {
         try {
-            // port: resolve the classes with this mod's class loader (Fabric's Knot), not the JDK default
+            // the JDK's default class loader does not see this mod's classes on Fabric
             ObjectInputStream ois = new ObjectInputStream(new ByteArrayInputStream(bytes)) {
                 @Override
                 protected Class<?> resolveClass(ObjectStreamClass desc) throws IOException, ClassNotFoundException {

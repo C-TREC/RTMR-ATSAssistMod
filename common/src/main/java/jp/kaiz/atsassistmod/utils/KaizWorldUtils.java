@@ -13,7 +13,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * script helpers. Numeric block ids / metadata go through the RTM port's {@link LegacyBlocks} (the 1.7.10 / 1.12
+ * script helpers. Numeric block ids / metadata go through RTM:Reborn's {@link LegacyBlocks} (the 1.7.10 / 1.12
  * id + meta of vanilla blocks, as vanilla's own world upgrade maps them); ATSAssistMod's ground unit keeps its meta
  * property.
  */

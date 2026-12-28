@@ -32,7 +32,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Restores ATSAssistMod content of old worlds that the RTM port's world converter kept as placeholders, through RTM's
+ * Restores ATSAssistMod content of old worlds that RTM:Reborn's world converter kept as placeholders, through RTM's
  * legacy restore API ({@code tw.com.c_trec.rtmr.compat.world.convert.LegacyRestore}, RTM 0.0.12-alpha+), so RTM's
  * {@code /rtm legacy scan} and {@code /rtm legacy restore [atsassistmod]} cover it too:
  * <ul>
@@ -91,7 +91,7 @@ public final class LegacyRestore {
                 QUEUE.clear();
             }
         });
-        // the RTM port's platform event (Fabric: ServerChunkEvents.CHUNK_LOAD; Forge: ChunkEvent.Load)
+        // RTM:Reborn's platform event (Fabric: ServerChunkEvents.CHUNK_LOAD; Forge: ChunkEvent.Load)
         tw.com.c_trec.rtmr.platform.event.ServerChunkEvents.CHUNK_LOAD.register((level, chunk) -> {
             synchronized (QUEUE) {
                 QUEUE.add(new Object[]{level.dimension(), chunk.getPos()});

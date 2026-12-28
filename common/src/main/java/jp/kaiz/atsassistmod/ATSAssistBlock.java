@@ -30,7 +30,7 @@ public class ATSAssistBlock {
     }
 
     private static Block register(String name, Block block) {
-        // at once, in call order (the RTM port's registry helper; Forge: registries kept open by jp.kaiz.atsassistmod.forge)
+        // at once, in call order (RTM:Reborn's registry helper; Forge: registries kept open by jp.kaiz.atsassistmod.forge)
         return RtmRegistry.register(Registries.BLOCK, new ResourceLocation(ATSAssistCore.DOMAIN, name), block);
     }
 

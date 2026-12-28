@@ -45,9 +45,8 @@ final class ForgeRegistryAccess {
     /**
      * MappedRegistry#frozen (the only boolean instance field; no getter, SRG name in production), or for Forge's
      * NamespacedWrapper (the vanilla registries under Forge) its own frozen flag as well: the wrapper checks only its own
-     * flag when a holder is made. In the dev run (Architectury transformer) the wrappers are frozen while the vanilla flag
-     * is not during mod construction ("Registry is already frozen" in NGTCore.preInit); a production Forge game has both
-     * open at that point, so nothing changes there. Unreadable: true = as before.
+     * flag when a holder is made. The wrappers can be frozen during mod construction while the vanilla flag is not
+     * ("Registry is already frozen" in NGTCore.preInit). True when the flag cannot be read.
      */
     private static boolean isFrozen(net.minecraft.core.MappedRegistry<?> m) {
         return vanillaFrozen(m) || wrapperFrozen(m);

@@ -42,10 +42,9 @@ public class SpeedOrder {
     }
 
     /**
-     * port (RTMR TrainControl, user decision 2026-12-10): the deceleration (m/s²) this notice asks for now, NaN while it
-     * does not brake. As before the brake starts only once the needed deceleration passes {@code start} (the original
-     * table began at B5 above 0.8 m/s²); from then on the notice asks for exactly the needed deceleration (0: coast)
-     * instead of picking B4..EB from a table.
+     * The deceleration (m/s²) this notice asks for now, NaN while it does not brake. The brake starts only once the
+     * needed deceleration passes {@code start}; from then on the notice asks for exactly the needed deceleration
+     * (0: coast).
      */
     public double getNeedDeceleration(float nowSpeedH, double start) {
         double deceleration = this.getReqDeceleration(nowSpeedH);

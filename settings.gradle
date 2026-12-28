@@ -7,7 +7,7 @@ pluginManagement {
 	}
 }
 
-// Architectury layout (as the RTM port, ../RTM_Fabric1204): common (loader independent) + one subproject per loader
+// Architectury layout (as RealTrainMod:Reborn): common (loader independent) + one subproject per loader
 include("common")
 include("fabric")
 include("forge")

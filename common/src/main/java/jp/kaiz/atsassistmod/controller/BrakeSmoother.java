@@ -5,10 +5,10 @@ import tw.com.c_trec.rtmr.api.train.TrainControl;
 import tw.com.c_trec.rtmr.api.train.TrainControl.Command;
 
 /**
- * port (RTMR TrainControl, user decision 2026-12-12): the brake of one channel (TASC, ATO, ATC speed notices) without
- * jumping between two car notches. A brake asked for every tick from the needed deceleration settles on a notch
- * boundary and alternates between the two notches; pack sound scripts see the car notch (su.getNotch()) and play the
- * brake release sound each time the brake gets one notch lighter.
+ * The brake of one channel (TASC, ATO, ATC speed notices) without jumping between two car notches. A brake asked for
+ * every tick from the needed deceleration settles on a notch boundary and alternates between the two notches; pack
+ * sound scripts see the car notch (su.getNotch()) and play the brake release sound each time the brake gets one notch
+ * lighter.
  * <ul>
  * <li>Within the current car notch the brake follows the need on the fine steps (the car notch does not change).</li>
  * <li>A stronger notch is taken once the need is more than {@link #MARGIN} notch above the current one (at once); a

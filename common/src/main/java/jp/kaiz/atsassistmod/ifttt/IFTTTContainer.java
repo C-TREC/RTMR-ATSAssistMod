@@ -65,7 +65,7 @@ public abstract class IFTTTContainer implements Serializable {
     public abstract String[] getExplanation();
 
     @Environment(EnvType.CLIENT)
-    @JsonIgnore // port: a 1.20.4 Screen parameter made Jackson fail on this "setter" (1.7.10 GuiScreen did not)
+    @JsonIgnore // not a property: Jackson takes it for a setter
     public abstract void setFromGui(GUIIFTTTMaterial gui);
 
     public void setOnce(boolean once) {
@@ -150,7 +150,7 @@ public abstract class IFTTTContainer implements Serializable {
 
                 @Override
                 @Environment(EnvType.CLIENT)
-                @JsonIgnore // port: a 1.20.4 Screen parameter made Jackson fail on this "setter" (1.7.10 GuiScreen did not)
+                @JsonIgnore // not a property: Jackson takes it for a setter
                 public void setFromGui(GUIIFTTTMaterial gui) {
                     this.setValue(gui.getTextFieldInt(0));
                 }
@@ -230,7 +230,7 @@ public abstract class IFTTTContainer implements Serializable {
 
                 @Override
                 @Environment(EnvType.CLIENT)
-                @JsonIgnore // port: a 1.20.4 Screen parameter made Jackson fail on this "setter" (1.7.10 GuiScreen did not)
+                @JsonIgnore // not a property: Jackson takes it for a setter
                 public void setFromGui(GUIIFTTTMaterial gui) {
                 }
 
@@ -276,7 +276,7 @@ public abstract class IFTTTContainer implements Serializable {
                     return this.value;
                 }
 
-                @JsonAlias("comparisonType") // port: the 1.12.2 port wrote this field name (field serialization)
+                @JsonAlias("comparisonType") // the field name in data written by the 1.12.2 version
                 public void setMode(ComparisonManager.Integer mode) {
                     this.comparisonType = mode;
                 }
@@ -298,7 +298,7 @@ public abstract class IFTTTContainer implements Serializable {
 
                 @Override
                 @Environment(EnvType.CLIENT)
-                @JsonIgnore // port: a 1.20.4 Screen parameter made Jackson fail on this "setter" (1.7.10 GuiScreen did not)
+                @JsonIgnore // not a property: Jackson takes it for a setter
                 public void setFromGui(GUIIFTTTMaterial gui) {
                     this.setValue(gui.getTextFieldInt(0));
                 }
@@ -327,7 +327,7 @@ public abstract class IFTTTContainer implements Serializable {
                     return this.value;
                 }
 
-                @JsonAlias("comparisonType") // port: the 1.12.2 port wrote this field name (field serialization)
+                @JsonAlias("comparisonType") // the field name in data written by the 1.12.2 version
                 public void setMode(ComparisonManager.Integer mode) {
                     this.comparisonType = mode;
                 }
@@ -349,7 +349,7 @@ public abstract class IFTTTContainer implements Serializable {
 
                 @Override
                 @Environment(EnvType.CLIENT)
-                @JsonIgnore // port: a 1.20.4 Screen parameter made Jackson fail on this "setter" (1.7.10 GuiScreen did not)
+                @JsonIgnore // not a property: Jackson takes it for a setter
                 public void setFromGui(GUIIFTTTMaterial gui) {
                     this.setValue(gui.getTextFieldInt(0));
                 }
@@ -451,7 +451,7 @@ public abstract class IFTTTContainer implements Serializable {
 
                 @Override
                 @Environment(EnvType.CLIENT)
-                @JsonIgnore // port: a 1.20.4 Screen parameter made Jackson fail on this "setter" (1.7.10 GuiScreen did not)
+                @JsonIgnore // not a property: Jackson takes it for a setter
                 public void setFromGui(GUIIFTTTMaterial gui) {
                     this.setKey(gui.getTextFieldText(0));
                     this.setValue(gui.getTextFieldText(1));
@@ -523,7 +523,7 @@ public abstract class IFTTTContainer implements Serializable {
 
                 @Override
                 @Environment(EnvType.CLIENT)
-                @JsonIgnore // port: a 1.20.4 Screen parameter made Jackson fail on this "setter" (1.7.10 GuiScreen did not)
+                @JsonIgnore // not a property: Jackson takes it for a setter
                 public void setFromGui(GUIIFTTTMaterial gui) {
 
                 }
@@ -573,7 +573,7 @@ public abstract class IFTTTContainer implements Serializable {
 
                 @Override
                 @Environment(EnvType.CLIENT)
-                @JsonIgnore // port: a 1.20.4 Screen parameter made Jackson fail on this "setter" (1.7.10 GuiScreen did not)
+                @JsonIgnore // not a property: Jackson takes it for a setter
                 public void setFromGui(GUIIFTTTMaterial gui) {
                     this.setStartCC(gui.getTextFieldInt(0), gui.getTextFieldInt(1), gui.getTextFieldInt(2));
                     this.setEndCC(gui.getTextFieldInt(3), gui.getTextFieldInt(4), gui.getTextFieldInt(5));
@@ -641,7 +641,7 @@ public abstract class IFTTTContainer implements Serializable {
 
                 @Override
                 @Environment(EnvType.CLIENT)
-                @JsonIgnore // port: a 1.20.4 Screen parameter made Jackson fail on this "setter" (1.7.10 GuiScreen did not)
+                @JsonIgnore // not a property: Jackson takes it for a setter
                 public void setFromGui(GUIIFTTTMaterial gui) {
                     this.setOutputLevel(gui.getTextFieldInt(0));
                 }
@@ -714,7 +714,7 @@ public abstract class IFTTTContainer implements Serializable {
 
                 @Override
                 @Environment(EnvType.CLIENT)
-                @JsonIgnore // port: a 1.20.4 Screen parameter made Jackson fail on this "setter" (1.7.10 GuiScreen did not)
+                @JsonIgnore // not a property: Jackson takes it for a setter
                 public void setFromGui(GUIIFTTTMaterial gui) {
                     this.setSoundName(gui.getTextFieldText(0));
                     this.setRadius(gui.getTextFieldInt(1));
@@ -806,7 +806,7 @@ public abstract class IFTTTContainer implements Serializable {
 
                 @Override
                 @Environment(EnvType.CLIENT)
-                @JsonIgnore // port: a 1.20.4 Screen parameter made Jackson fail on this "setter" (1.7.10 GuiScreen did not)
+                @JsonIgnore // not a property: Jackson takes it for a setter
                 public void setFromGui(GUIIFTTTMaterial gui) {
                     this.setDisplayName(gui.getTextFieldText(0));
                     this.setCommand(gui.getTextFieldText(1));
@@ -866,7 +866,7 @@ public abstract class IFTTTContainer implements Serializable {
 
                 @Override
                 @Environment(EnvType.CLIENT)
-                @JsonIgnore // port: a 1.20.4 Screen parameter made Jackson fail on this "setter" (1.7.10 GuiScreen did not)
+                @JsonIgnore // not a property: Jackson takes it for a setter
                 public void setFromGui(GUIIFTTTMaterial gui) {
                     this.clearPosList();
                     int length = gui.textFieldLength();
@@ -885,7 +885,7 @@ public abstract class IFTTTContainer implements Serializable {
                     if (!this.once || first) {
                         Level world = tile.getLevel();
                         this.getPosList().forEach(pos -> {
-                            // port: numeric id + meta through the legacy id tables (see LegacyIdResolver)
+                            // the condition stores a numeric block id and metadata
                             BlockState state = LegacyIdResolver.resolve(world, pos[3], pos[4]);
                             if (state != null) {
                                 world.setBlock(new BlockPos(pos[0], pos[1], pos[2]), state, 3);
@@ -952,7 +952,7 @@ public abstract class IFTTTContainer implements Serializable {
 
                 @Override
                 @Environment(EnvType.CLIENT)
-                @JsonIgnore // port: a 1.20.4 Screen parameter made Jackson fail on this "setter" (1.7.10 GuiScreen did not)
+                @JsonIgnore // not a property: Jackson takes it for a setter
                 public void setFromGui(GUIIFTTTMaterial gui) {
                     this.setKey(gui.getTextFieldText(0));
                     this.setValue(gui.getTextFieldText(1));
@@ -1014,7 +1014,7 @@ public abstract class IFTTTContainer implements Serializable {
 
                 @Override
                 @Environment(EnvType.CLIENT)
-                @JsonIgnore // port: a 1.20.4 Screen parameter made Jackson fail on this "setter" (1.7.10 GuiScreen did not)
+                @JsonIgnore // not a property: Jackson takes it for a setter
                 public void setFromGui(GUIIFTTTMaterial gui) {
                     this.setSignal(gui.getTextFieldInt(0));
                 }
@@ -1089,7 +1089,7 @@ public abstract class IFTTTContainer implements Serializable {
 
                 @Override
                 @Environment(EnvType.CLIENT)
-                @JsonIgnore // port: a 1.20.4 Screen parameter made Jackson fail on this "setter" (1.7.10 GuiScreen did not)
+                @JsonIgnore // not a property: Jackson takes it for a setter
                 public void setFromGui(GUIIFTTTMaterial gui) {
                     this.setScriptName(gui.getTextFieldText(0));
                     this.setJSText(gui.getTextFieldText(1));

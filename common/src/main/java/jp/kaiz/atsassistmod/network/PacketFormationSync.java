@@ -59,7 +59,7 @@ public class PacketFormationSync implements IMessage, IMessageHandler<PacketForm
         } else {
             PacketThreads.server(ctx, player -> {
                 Entity entity = player.level().getEntity(message.entityId);
-                // port: a train without formation made 1.7.10 throw in PacketFormation (no reply); skipped here
+                // PacketFormation needs a formation
                 if (entity instanceof EntityTrainBase && ((EntityTrainBase) entity).getFormation() != null) {
                     RTMCore.NETWORK_WRAPPER.sendTo(new PacketFormation(((EntityTrainBase) entity).getFormation()), player);
 

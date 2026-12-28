@@ -7,7 +7,7 @@ import net.fabricmc.api.EnvType;
 
 import static jp.kaiz.atsassistmod.ATSAssistCore.NETWORK_WRAPPER;
 
-/** same discriminators and directions as 1.7.10 (channel "atsassistmod:main" of the RTM port's SimpleNetworkWrapper) */
+/** same discriminators and directions as 1.7.10 (channel "atsassistmod:main" of RTM:Reborn's SimpleNetworkWrapper) */
 public class ATSAssistNetwork {
     public void init() {
         NETWORK_WRAPPER.registerMessage(PacketSetNotch.class, PacketSetNotch.class, 0, EnvType.SERVER);

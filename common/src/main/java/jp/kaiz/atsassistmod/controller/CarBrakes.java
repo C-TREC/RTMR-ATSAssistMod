@@ -4,7 +4,7 @@ import jp.ngt.rtm.entity.train.EntityTrainBase;
 import jp.ngt.rtm.modelpack.cfg.TrainConfig;
 
 /**
- * port (RTMR TrainControl): the brake table of a car in km/h/s, so that ATSAssistMod's brake commands (fixed notches
+ * The brake table of a car in km/h/s, so that ATSAssistMod's brake commands (fixed notches
  * B4 / B7 of RTM's default 7-step table, or a needed deceleration) fit cars with other tables.
  */
 final class CarBrakes {

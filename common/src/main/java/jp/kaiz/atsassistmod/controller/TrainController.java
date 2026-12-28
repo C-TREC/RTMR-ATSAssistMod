@@ -15,9 +15,9 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * port (RTMR TrainControl, user decisions 2026-12-10): ATSAssistMod no longer moves the driver's lever. Its systems
- * request on RTM:Reborn's train control channels; RTM:Reborn combines them with the lever (EB first, the strongest
- * brake, any brake cuts power, the automatic system drives instead of the driver):
+ * The systems of ATSAssistMod never move the driver's lever. They request on RTM:Reborn's train control channels, and
+ * RTM:Reborn combines them with the lever (EB first, the strongest brake, any brake cuts power, the automatic system
+ * drives instead of the driver):
  * <ul>
  * <li>PROTECTION "atsassistmod:atc": over the speed limit (B4 / B7 of the car), auto brake speed notices;
  * "atsassistmod:&lt;train protection&gt;": station premises, ATACS, R-ATS, Rn-ATS; "atsassistmod:eb": the
@@ -28,11 +28,10 @@ import java.util.Map;
  * table; speed notices and TASC ask for the deceleration they need once it passes the original start threshold.
  * A hardware master controller (setControllerNotch) is the driver's lever.
  * <p>
- * User decisions 2026-12-11: ATO holds its target (the ATO speed limit - 1 km/h) on the fine power steps
- * ({@link AtoGovernor}) instead of switching between full power and coasting; a brake that is no longer needed is
- * eased to the lowest step instead of being released to coasting (no brake release sound on the way down; it is
- * released when the speed notice is met or the train stands); TASC stops and holds with B5 (the original B7).
- * User decision 2026-12-12: these brakes do not jump between two car notches ({@link BrakeSmoother}).
+ * ATO holds its target (the ATO speed limit - 1 km/h) on the fine power steps ({@link AtoGovernor}). A brake that is
+ * not needed any more is eased to the lowest step and released when the speed notice is met or the train stands, so
+ * that no brake release sound plays on the way down. TASC stops and holds with B5. These brakes do not jump between
+ * two car notches ({@link BrakeSmoother}).
  */
 public class TrainController {
     /** requests last a few ticks and are renewed every tick; they run out if this controller is dropped */
@@ -41,12 +40,12 @@ public class TrainController {
     public static double noticeBrakeStart = 0.8D;
     /** needed deceleration (m/s²) above which TASC starts to brake (the original table: B6 above 1.0) */
     public static double tascBrakeStart = 1.0D;
-    /** the brake of the TASC stop and of the hold after it: B5 of RTM's default table (the original B7) */
+    /** the brake of the TASC stop and of the hold after it: B5 of RTM's default table */
     static final float TASC_STOP_BRAKE = 5.0F / 7.0F;
     /**
      * TASC brakes with need + k (need - the stop brake's deceleration), so that the needed deceleration converges to the
      * stop brake's (d need / dt = -k v / d (need - stop brake)) and the stop brake, taken for the last metre, stops the
-     * train on the stop position (user decision 2026-12-12)
+     * train on the stop position
      */
     static final float TASC_CONVERGE = 1.0F;
     /** the lowest brake step (any ratio above 0 is at least one step) */
@@ -65,7 +64,7 @@ public class TrainController {
     private Command atoCommand = Command.coast();
     /** the governor's brake (km/h/s), NaN while it does not brake */
     private float atoBrake = Float.NaN;
-    /** the brakes of the channels without jumping between two car notches (user decision 2026-12-12) */
+    /** the brakes of the channels without jumping between two car notches */
     private final BrakeSmoother atcBrake = new BrakeSmoother(), tascBrakeSmoother = new BrakeSmoother(), atoBrakeSmoother = new BrakeSmoother();
     public final TASCController tascController = new TASCController();
 
@@ -367,7 +366,7 @@ public class TrainController {
             this.governor.reset();
         }
 
-        // a channel that no longer uses its fine brake starts again from the needed notch next time
+        // a channel that stopped using its fine brake starts again from the needed notch next time
         if (!isSmoothed(out.get(CH_ATC))) this.atcBrake.reset();
         if (!isSmoothed(out.get(CH_TASC))) this.tascBrakeSmoother.reset();
         if (!isSmoothed(out.get(CH_ATO))) this.atoBrakeSmoother.reset();
@@ -458,7 +457,7 @@ public class TrainController {
         });
     }
 
-    /** releases every request of this controller (the formation is no longer tracked) */
+    /** releases every request of this controller (the formation is not tracked any more) */
     public void releaseAll() {
         if (this.train != null) {
             for (String id : this.requested.keySet()) {
@@ -469,7 +468,7 @@ public class TrainController {
     }
 
     /**
-     * port (user decision 2026-12-12): {how far the formation moved this tick after {@code car}'s box first touched
+     * {how far the formation moved this tick after {@code car}'s box first touched
      * {@code detect}, how far it moved this tick} (horizontal, as the TASC distance is counted). A ground unit sees the
      * train only after it moved (block entities tick after entities) and this tick's movement is still taken off the
      * TASC distance at the end of the server tick: a TASC distance counted from the touch is base - passed + moved.

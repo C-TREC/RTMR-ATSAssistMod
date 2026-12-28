@@ -6,7 +6,7 @@ public final class EntityRenderDistance {
     private EntityRenderDistance() {
     }
 
-    /** 1.7.10 Entity#isInRangeToRenderDist with the weight ATSAssistMod set (times the 1.20 entity distance option, as the RTM port) */
+    /** 1.7.10 Entity#isInRangeToRenderDist with the weight ATSAssistMod set (times the entity distance option, as RTM:Reborn) */
     public static boolean inRange(Entity entity, double distance) {
         double d0 = entity.getBoundingBox().getSize();
         if (Double.isNaN(d0)) {

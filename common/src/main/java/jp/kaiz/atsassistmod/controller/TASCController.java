@@ -49,10 +49,9 @@ public class TASCController {
     }
 
     /**
-     * port (RTMR TrainControl, user decision 2026-12-10): the deceleration (m/s²) needed to stop at the stop position,
-     * NaN while TASC does not brake. As before the brake starts only once the needed deceleration passes {@code start}
-     * (the original table began at B6 above 1.0 m/s²); from then on TASC asks for exactly the needed deceleration
-     * instead of switching between B4 and EB. The stop position itself (less than 1 m left) is handled by the caller.
+     * The deceleration (m/s²) needed to stop at the stop position, NaN while TASC does not brake. The brake starts only
+     * once the needed deceleration passes {@code start}; from then on TASC asks for exactly the needed deceleration.
+     * The stop position itself (less than 1 m left) is handled by the caller.
      */
     public double getNeedDeceleration(float nowSpeedH, double start) {
         double deceleration = this.getReqDeceleration(nowSpeedH);

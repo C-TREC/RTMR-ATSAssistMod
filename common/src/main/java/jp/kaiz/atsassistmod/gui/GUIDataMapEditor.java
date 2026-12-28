@@ -19,7 +19,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 
-/** 1.7.10 DataMap viewer of an RTM tile entity (IModelSelector there, IResourceSelector in the port) */
+/** DataMap viewer of an RTM tile entity */
 @Environment(EnvType.CLIENT)
 public class GUIDataMapEditor extends GuiScreen {
     protected final List<GuiTextField> textFieldList = new ArrayList<>();

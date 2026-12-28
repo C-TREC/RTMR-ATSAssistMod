@@ -59,7 +59,7 @@ public class IFTTT extends BaseEntityBlock implements IBlockConnective {
 
     @Override
     public int getAnalogOutputSignal(BlockState state, Level world, BlockPos pos) {
-        // port: 1.7.10 cast without a check (a missing tile entity crashed); 0 instead
+        // the tile entity can be missing while the chunk loads
         return world.getBlockEntity(pos) instanceof TileEntityIFTTT te ? te.getRedStoneOutput() : 0;
     }
 

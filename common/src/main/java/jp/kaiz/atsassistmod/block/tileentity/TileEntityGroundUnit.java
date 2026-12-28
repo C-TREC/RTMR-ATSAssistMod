@@ -67,11 +67,9 @@ public abstract class TileEntityGroundUnit extends TileEntityCustom {
         return this.level.hasNeighborSignal(this.worldPosition);
     }
 
-    /** 1.7.10 World#getEntitiesWithinAABB(EntityTrainBase.class, box) */
     /**
-     * port (user decision 2026-12-12): a TASC distance counted from where the train touched this unit, not from where
-     * it was when the unit saw it (up to one tick of travel later, and that tick's travel is still taken off at the end
-     * of the server tick)
+     * A TASC distance counted from where the train touched this unit. The unit sees the train up to one tick of travel
+     * later, and that tick's travel is still taken off the distance at the end of the server tick.
      */
     protected double fromTouch(EntityTrainBase train, double distance) {
         double[] p = TrainControllerManager.getTrainController(train).passedThisTick(train,
@@ -117,7 +115,7 @@ public abstract class TileEntityGroundUnit extends TileEntityCustom {
 
     protected abstract void onTick(EntityTrainBase train);
 
-    /** port: 1.7.10 getType() (BlockEntity#getType is the 1.20.4 block entity type) */
+    /** not named getType: BlockEntity#getType is the block entity type */
     public abstract GroundUnitType getGroundUnitType();
 
     public void setLinkRedStone(boolean linkRedStone) {

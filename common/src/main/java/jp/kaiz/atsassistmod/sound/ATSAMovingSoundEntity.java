@@ -7,7 +7,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 
 /**
- * 1.7.10 MovingSound on the RTM port's {@link MovingSoundCustom} (1.12 MovingSound semantics, pack sound names
+ * 1.7.10 MovingSound on RTM:Reborn's {@link MovingSoundCustom} (1.12 MovingSound semantics, pack sound names
  * resolved like RTM's own sounds).
  */
 @Environment(EnvType.CLIENT)
